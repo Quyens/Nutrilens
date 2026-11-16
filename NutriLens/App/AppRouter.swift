@@ -110,10 +110,7 @@ public struct MainTabView: View {
 
                 case .scan:
                     FoodRecognitionView(
-                        viewModel: FoodRecognitionViewModel(
-                            recognizeFoodUseCase: environment.recognizeFoodUseCase,
-                            logMealUseCase: environment.logMealUseCase
-                        ),
+                        viewModel: environment.makeFoodRecognitionViewModel(),
                         onMealSaved: { _ in
                             // Seamlessly switch to Meal Diary to inspect the logged meal
                             selectedTab = .history

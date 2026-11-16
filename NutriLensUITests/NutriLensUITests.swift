@@ -824,6 +824,65 @@ final class NutriLensUITests: XCTestCase {
             sleep(2)
         }
     }
+
+    // MARK: - Phase 07: Multi-Food Recognition Flow UI Test & Visual Verification
+
+    func testMultiFoodDetectionScreenshots() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissOnboardingIfPresent(app)
+
+        let artifactDir = "/Users/vanquyen/.gemini/antigravity/brain/91c14d96-e485-4d94-afb9-e0ce1e5a85f2/screenshots/phase07"
+        let repoArtifactDir = "/Users/vanquyen/Documents/NutrilensIOS/reports/screenshots/phase07"
+        try? FileManager.default.createDirectory(atPath: artifactDir, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(atPath: repoArtifactDir, withIntermediateDirectories: true)
+
+        func saveShot(name: String) {
+            let shot = XCUIScreen.main.screenshot()
+            let data = shot.pngRepresentation
+            try? data.write(to: URL(fileURLWithPath: "\(artifactDir)/\(name)"))
+            try? data.write(to: URL(fileURLWithPath: "\(repoArtifactDir)/\(name)"))
+        }
+
+        // 1. Navigate to Scan Tab
+        let scanTab = app.buttons["Quét"]
+        if scanTab.waitForExistence(timeout: 5) {
+            scanTab.tap()
+            sleep(2)
+        }
+
+        saveShot(name: "1_camera_scan_view.png")
+
+        // 2. Select Sample Dish which triggers multi-food detection
+        let samplePho = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Phở Bò'")).firstMatch
+        if samplePho.waitForExistence(timeout: 4) {
+            samplePho.tap()
+            sleep(2)
+        }
+
+        // 3. Multi-Food Result with Bounding Boxes
+        saveShot(name: "2_multi_food_bounding_boxes.png")
+
+        // 4. Scroll to view multi-food cards & portion sliders
+        app.swipeUp()
+        sleep(1)
+        saveShot(name: "3_multi_food_review_and_portion_tuning.png")
+
+        // 5. Save directly to Diary
+        let saveButton = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lưu nhật ký'")).firstMatch
+        if saveButton.waitForExistence(timeout: 4) {
+            saveButton.tap()
+            sleep(2)
+        }
+
+        // 6. View logged meal in Diary
+        let diaryTab = app.buttons["Nhật ký"]
+        if diaryTab.waitForExistence(timeout: 5) {
+            diaryTab.tap()
+            sleep(2)
+        }
+        saveShot(name: "4_logged_multi_food_meal_in_diary.png")
+    }
 }
 
 

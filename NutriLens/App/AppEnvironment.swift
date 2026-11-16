@@ -22,6 +22,7 @@ public final class AppEnvironment: ObservableObject {
     public let mealPlanRepository: MealPlanRepositoryProtocol
     public let userDietaryProfileRepository: UserDietaryProfileRepositoryProtocol
     public let packagedFoodRepository: PackagedFoodRepositoryProtocol
+    public let multiFoodRecognitionRepository: MultiFoodRecognitionRepositoryProtocol
 
     // Services
     public let unitFormattingService: UnitFormattingServiceProtocol
@@ -32,6 +33,7 @@ public final class AppEnvironment: ObservableObject {
     public let logMealUseCase: LogMealUseCaseProtocol
     public let getMealHistoryUseCase: GetMealHistoryUseCaseProtocol
     public let recognizeFoodUseCase: RecognizeFoodUseCaseProtocol
+    public let recognizeMultiFoodUseCase: RecognizeMultiFoodUseCaseProtocol
     public let getNutritionAnalyticsUseCase: GetNutritionAnalyticsUseCaseProtocol
 
     // Hydration Use Cases
@@ -90,6 +92,7 @@ public final class AppEnvironment: ObservableObject {
         mealPlanRepository: MealPlanRepositoryProtocol = MealPlanRepository(),
         userDietaryProfileRepository: UserDietaryProfileRepositoryProtocol = UserDietaryProfileRepository(),
         packagedFoodRepository: PackagedFoodRepositoryProtocol = PackagedFoodRepository(),
+        multiFoodRecognitionRepository: MultiFoodRecognitionRepositoryProtocol = MultiFoodRecognitionRepository(),
         unitFormattingService: UnitFormattingServiceProtocol = UnitFormattingService.shared,
         hapticFeedbackService: HapticFeedbackServiceProtocol = HapticFeedbackService.shared,
         isMockAuth: Bool = false
@@ -105,6 +108,7 @@ public final class AppEnvironment: ObservableObject {
         self.mealPlanRepository = mealPlanRepository
         self.userDietaryProfileRepository = userDietaryProfileRepository
         self.packagedFoodRepository = packagedFoodRepository
+        self.multiFoodRecognitionRepository = multiFoodRecognitionRepository
         self.unitFormattingService = unitFormattingService
         self.hapticFeedbackService = hapticFeedbackService
         self.isMockAuth = isMockAuth
@@ -116,6 +120,7 @@ public final class AppEnvironment: ObservableObject {
         self.logMealUseCase = LogMealUseCase(mealRepository: mealRepository)
         self.getMealHistoryUseCase = GetMealHistoryUseCase(mealRepository: mealRepository)
         self.recognizeFoodUseCase = RecognizeFoodUseCase(repository: foodRecognitionRepository)
+        self.recognizeMultiFoodUseCase = RecognizeMultiFoodUseCase(repository: multiFoodRecognitionRepository)
         self.getNutritionAnalyticsUseCase = GetNutritionAnalyticsUseCase(
             mealRepository: mealRepository,
             userRepository: userRepository
@@ -225,6 +230,15 @@ public final class AppEnvironment: ObservableObject {
         )
     }
 
+    /// Factory method to build FoodRecognitionViewModel with full Multi-Food capability
+    public func makeFoodRecognitionViewModel() -> FoodRecognitionViewModel {
+        FoodRecognitionViewModel(
+            recognizeFoodUseCase: recognizeFoodUseCase,
+            recognizeMultiFoodUseCase: recognizeMultiFoodUseCase,
+            logMealUseCase: logMealUseCase
+        )
+    }
+
     /// Standard production environment backed by SwiftData & Production CoreML Pipeline
     public static func live() -> AppEnvironment {
         let mealRepo = MealRepository()
@@ -238,6 +252,7 @@ public final class AppEnvironment: ObservableObject {
         let mealPlanRepo = MealPlanRepository()
         let dietaryRepo = UserDietaryProfileRepository()
         let packagedFoodRepo = PackagedFoodRepository()
+        let multiFoodRepo = MultiFoodRecognitionRepository()
 
         return AppEnvironment(
             mealRepository: mealRepo,
@@ -251,6 +266,7 @@ public final class AppEnvironment: ObservableObject {
             mealPlanRepository: mealPlanRepo,
             userDietaryProfileRepository: dietaryRepo,
             packagedFoodRepository: packagedFoodRepo,
+            multiFoodRecognitionRepository: multiFoodRepo,
             isMockAuth: false
         )
     }
@@ -276,6 +292,7 @@ public final class AppEnvironment: ObservableObject {
         let mealPlanRepo = MockMealPlanRepository()
         let dietaryRepo = MockUserDietaryProfileRepository()
         let packagedFoodRepo = MockPackagedFoodRepository()
+        let multiFoodRepo = MockMultiFoodRecognitionRepository()
 
         return AppEnvironment(
             mealRepository: mealRepo,
@@ -289,6 +306,7 @@ public final class AppEnvironment: ObservableObject {
             mealPlanRepository: mealPlanRepo,
             userDietaryProfileRepository: dietaryRepo,
             packagedFoodRepository: packagedFoodRepo,
+            multiFoodRecognitionRepository: multiFoodRepo,
             isMockAuth: true
         )
     }

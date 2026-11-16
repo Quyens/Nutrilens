@@ -154,6 +154,7 @@
 				<string>0FF66653B89C45607D92BC54</string>
 				<string>27490521EE012B2C9D1F3B7E</string>
 				<string>0793FD2B615A9E94810E38AA</string>
+				<string>4B88C1470191E414CC073C89</string>
 				<string>0BFB1F3270C90E7B150CF658</string>
 				<string>113CDB34599351DB21CD8402</string>
 				<string>6DCA37462DCF4103EC9A21F1</string>
@@ -209,6 +210,17 @@
 			<string>30DDA99F1B45B391CE947152</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
+		</dict>
+		<key>07FEBBF7105B3D245837EEF9</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/Features/FoodRecognition/MultiFoodReviewSheet.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
 		</dict>
 		<key>089766967A8F2871655D534E</key>
 		<dict>
@@ -672,6 +684,17 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>1DBDF2E6FB8E91427B748A48</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/Domain/UseCases/RecognizeMultiFoodUseCase.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>1EA1ABA056B66945F307BAF6</key>
 		<dict>
 			<key>fileRef</key>
@@ -719,6 +742,17 @@
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
+		<key>23011ACFA3E0D4B6BED96525</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/Features/FoodRecognition/MultiFoodBoundingBoxOverlayView.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>23066A8650C21E68B0AC47E6</key>
 		<dict>
 			<key>fileRef</key>
@@ -746,6 +780,17 @@
 			<string>9D4E84AACA3FEF495AB52185</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
+		</dict>
+		<key>27FD75B8122BE3993CCEFACC</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/AI/Prediction/VisionSaliencyMultiFoodPipeline.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
 		</dict>
 		<key>280A5DC2A150036B9B6FA0CE</key>
 		<dict>
@@ -784,6 +829,13 @@
 			<string>77474958807A89E8DD56E424</string>
 			<key>remoteInfo</key>
 			<string>NutriLens</string>
+		</dict>
+		<key>29762621E8013066ADA24C9F</key>
+		<dict>
+			<key>fileRef</key>
+			<string>F0EBD243630EE446E1390A05</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
 		</dict>
 		<key>2AD2EA74E7D8CCE1349DEEF7</key>
 		<dict>
@@ -872,6 +924,7 @@
 				<string>D8B914479A7FB0181FA8765A</string>
 				<string>776E64E393AEEA2BE2E4D9C6</string>
 				<string>30DDA99F1B45B391CE947152</string>
+				<string>72C637204C9A1D91FDE96786</string>
 				<string>E74CC9E9B47B8098D982282A</string>
 				<string>B11FA3435070BB63BF4FB1C9</string>
 				<string>C8E175E635C908253AD55839</string>
@@ -924,6 +977,13 @@
 		<dict>
 			<key>fileRef</key>
 			<string>99C49D9F43D871030904D289</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>332DAEDAE61F406222A57105</key>
+		<dict>
+			<key>fileRef</key>
+			<string>FADBF7886EB7110A114C7E83</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
@@ -1054,6 +1114,17 @@
 			<string>sourcecode.swift</string>
 			<key>path</key>
 			<string>NutriLens/Features/WeeklyMealPlanner/CopyDayPlanSheet.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>37F39531005AEA1A3D855339</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/Data/Repositories/MockMultiFoodRecognitionRepository.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
@@ -1381,6 +1452,13 @@
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
+		<key>4B88C1470191E414CC073C89</key>
+		<dict>
+			<key>fileRef</key>
+			<string>72C637204C9A1D91FDE96786</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
 		<key>4B94B7821A186419E6B3B586</key>
 		<dict>
 			<key>buildConfigurations</key>
@@ -1413,6 +1491,13 @@
 		<dict>
 			<key>fileRef</key>
 			<string>AFA747805022B6E1383D30A8</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>4DD7B18CC538E4EAD5BA7EBB</key>
+		<dict>
+			<key>fileRef</key>
+			<string>985366E240FBD1DB7C9B3A15</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
@@ -1765,6 +1850,17 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>630BB5B78868FAD87013858D</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/Domain/Entities/MultiFoodRecognitionResult.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>63352BFA2A08AD0B325CA2D5</key>
 		<dict>
 			<key>fileRef</key>
@@ -2109,6 +2205,13 @@
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
+		<key>711D6446BE5DE6801ADAA7FB</key>
+		<dict>
+			<key>fileRef</key>
+			<string>27FD75B8122BE3993CCEFACC</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
 		<key>712F6B0F34F4DFF8C5DC7126</key>
 		<dict>
 			<key>isa</key>
@@ -2174,6 +2277,17 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>72C637204C9A1D91FDE96786</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLensTests/UnitTests/MultiFoodDetectionTests.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>72EABF72A87DFAB04D76615D</key>
 		<dict>
 			<key>fileRef</key>
@@ -2210,6 +2324,13 @@
 		<dict>
 			<key>fileRef</key>
 			<string>85C9B4668CD74C5094538E74</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>74609EAAF75E43AC8341369D</key>
+		<dict>
+			<key>fileRef</key>
+			<string>23011ACFA3E0D4B6BED96525</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
@@ -2498,6 +2619,7 @@
 				<string>DF1CB1DCA4EE0D363CE7359D</string>
 				<string>9D4E84AACA3FEF495AB52185</string>
 				<string>04CE524B13ECB95A351FA2C4</string>
+				<string>FADBF7886EB7110A114C7E83</string>
 				<string>6945E96C76791B0EBA38320F</string>
 				<string>6E8FA1EF4E7D53FCC439EC54</string>
 				<string>1DB6FEBD03BA6D60D56D6CCB</string>
@@ -2535,6 +2657,8 @@
 				<string>E308A49471B1A857AFA9C5DC</string>
 				<string>BD513E732A7E54A9C803E250</string>
 				<string>F50FBB5C3285D36386B3BC75</string>
+				<string>23011ACFA3E0D4B6BED96525</string>
+				<string>07FEBBF7105B3D245837EEF9</string>
 				<string>C523458E19B1F83899BEBAFC</string>
 				<string>42318388BF8298A25415CD62</string>
 				<string>04B18A70BEDAF45ED4D2EA17</string>
@@ -2576,6 +2700,8 @@
 				<string>BBA4B1631856B3E27379AD6F</string>
 				<string>64886736C3CED67712A168F6</string>
 				<string>CEB2171EA91A84CE413EA11A</string>
+				<string>FCCD52B726C8A31CB47D5880</string>
+				<string>27FD75B8122BE3993CCEFACC</string>
 				<string>0E094EEF7979623BDCD2CA88</string>
 				<string>750675C6CF628DD5F617DD63</string>
 				<string>AFA64BC2F46814D57B945361</string>
@@ -2593,9 +2719,11 @@
 				<string>E6223631B0DCD8A1C7F89719</string>
 				<string>4A76823140ACD5AC5E716679</string>
 				<string>AEED6892412F88AF0D4E605E</string>
+				<string>37F39531005AEA1A3D855339</string>
 				<string>7C3EA2BA0C8FA779EB3B05F5</string>
 				<string>213012C4CC93D02FF1AFAB3F</string>
 				<string>E1D4A083B780A4E8B14A9903</string>
+				<string>F0EBD243630EE446E1390A05</string>
 				<string>AC56FFD5E1F67133FF6D0E3D</string>
 				<string>3FBEC71F55AF436AEF5C0A4A</string>
 				<string>E6DE37A54FB604F7B84AACCE</string>
@@ -2609,6 +2737,7 @@
 				<string>CDD9A1DCE64FF21B16759954</string>
 				<string>6EC95EE949FDDEEBF64F10A0</string>
 				<string>006CA5C4C218E655EBD24508</string>
+				<string>985366E240FBD1DB7C9B3A15</string>
 				<string>5FF1C9C6ADE6035EDBBA18E0</string>
 				<string>D5AA69F2CC64FF67EDD8C940</string>
 				<string>85C9B4668CD74C5094538E74</string>
@@ -2642,6 +2771,7 @@
 				<string>C63DB31F1583CD653D8CAA5D</string>
 				<string>9D2C3647C0FEAE14DA842DF2</string>
 				<string>AFA747805022B6E1383D30A8</string>
+				<string>1DBDF2E6FB8E91427B748A48</string>
 				<string>1F47159FE2BB5FF9606EBB09</string>
 				<string>FC5CE4970C1FD90B577407C9</string>
 				<string>72ECEE50DEA45FC5B8688FE9</string>
@@ -2670,6 +2800,7 @@
 				<string>719DBDB2681386AE1EEB1C8D</string>
 				<string>634ADEDAD5330332AA8E39C1</string>
 				<string>48C8C820401DC0D41DB93B13</string>
+				<string>630BB5B78868FAD87013858D</string>
 				<string>62DC3512BA93426D8B8B70D1</string>
 				<string>0EB506FBB99C432F3C3094E9</string>
 				<string>CF846ACB056893EB91BDD92B</string>
@@ -2715,6 +2846,13 @@
 		<dict>
 			<key>fileRef</key>
 			<string>81818B0E726DA1F487CC1087</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>8519B4100E8017029F6796ED</key>
+		<dict>
+			<key>fileRef</key>
+			<string>07FEBBF7105B3D245837EEF9</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
@@ -2801,6 +2939,13 @@
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
+		<key>8902A734189069B6A5072A7A</key>
+		<dict>
+			<key>fileRef</key>
+			<string>FCCD52B726C8A31CB47D5880</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
 		<key>8A1761DA2D1EA803A9225474</key>
 		<dict>
 			<key>isa</key>
@@ -2869,6 +3014,7 @@
 				<string>9656B078BD52190DDFA4950D</string>
 				<string>27831E01FBD299B1D3A6DB1B</string>
 				<string>FBAD619B488551B3090D8690</string>
+				<string>332DAEDAE61F406222A57105</string>
 				<string>E86D2A94AD564588AD0156A9</string>
 				<string>A2BEA72198B0BA038F80A3FD</string>
 				<string>4B3897EF523069900F43B51C</string>
@@ -2906,6 +3052,8 @@
 				<string>B0FB8735EC4E14EAC160CFB4</string>
 				<string>8F101258CDBEA0AF6E40A12A</string>
 				<string>8E02B908B2893DFAE3E58DF7</string>
+				<string>74609EAAF75E43AC8341369D</string>
+				<string>8519B4100E8017029F6796ED</string>
 				<string>3425AED86809E155C811BEB8</string>
 				<string>72EABF72A87DFAB04D76615D</string>
 				<string>B01409F775419E6534706200</string>
@@ -2947,6 +3095,8 @@
 				<string>5D449CEED23D849D467AD262</string>
 				<string>4AD4BDA23F5907643B283D75</string>
 				<string>8526B74A36B1009F5AD4557D</string>
+				<string>8902A734189069B6A5072A7A</string>
+				<string>711D6446BE5DE6801ADAA7FB</string>
 				<string>1EA1ABA056B66945F307BAF6</string>
 				<string>10B9AFF4B2B019E1C000F138</string>
 				<string>FAF8FAA6C8B5E32332DAFB9B</string>
@@ -2964,9 +3114,11 @@
 				<string>DDA1FC0A155280DF7161956B</string>
 				<string>DD9F97523B8D696AAFFD0631</string>
 				<string>AEF55656A963A851C59151D0</string>
+				<string>F981633C7A8919A8566653CB</string>
 				<string>5E98C46914F1BCB9A29DFCEF</string>
 				<string>462510408120DF059335A60E</string>
 				<string>92CE01CDF18215A6026B9F6A</string>
+				<string>29762621E8013066ADA24C9F</string>
 				<string>B8258DDD7E1536172ACDC448</string>
 				<string>6616052CBEC1CA075746BCB8</string>
 				<string>FB228BC4CC8BD58E3A5C8A71</string>
@@ -2980,6 +3132,7 @@
 				<string>A3CB70063B1455BAD0E32C07</string>
 				<string>7F78321C6CF1337619151AD0</string>
 				<string>B83DA3FC01130753727D3F15</string>
+				<string>4DD7B18CC538E4EAD5BA7EBB</string>
 				<string>1B301946E609EBC20C2B370A</string>
 				<string>4C8F3CBE910F25252CFAAD68</string>
 				<string>73D0A14AE2A0B85AC68F89AD</string>
@@ -3013,6 +3166,7 @@
 				<string>63352BFA2A08AD0B325CA2D5</string>
 				<string>641D8A0A05481BA8A3D344C3</string>
 				<string>4D0E4516185840E0209383DE</string>
+				<string>AEF7AD8726D0FD4B54C8BAB3</string>
 				<string>75730767A02F08D6DA0F6757</string>
 				<string>9ED96A67F49EC9EA1E8101DC</string>
 				<string>949A63B719F0D3AF464B3326</string>
@@ -3041,6 +3195,7 @@
 				<string>DD1110DC6E6029A6025D90E8</string>
 				<string>8D7C0DF98EE69B939589654C</string>
 				<string>01648A59CA5A03A250D4BAC1</string>
+				<string>9071AFE3998DB29246F7FC4E</string>
 				<string>8D60F1E102AC4D859000307D</string>
 				<string>6E4283BAAFE67C5FB558E6EC</string>
 				<string>3AF01D31FEBC5BC81E557C2C</string>
@@ -3117,6 +3272,13 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>9071AFE3998DB29246F7FC4E</key>
+		<dict>
+			<key>fileRef</key>
+			<string>630BB5B78868FAD87013858D</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
 		<key>927EE659491BFBA8FB917EDE</key>
 		<dict>
 			<key>fileRef</key>
@@ -3155,6 +3317,17 @@
 			<string>DF1CB1DCA4EE0D363CE7359D</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
+		</dict>
+		<key>985366E240FBD1DB7C9B3A15</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/Domain/RepositoryInterfaces/MultiFoodRecognitionRepositoryProtocol.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
 		</dict>
 		<key>9887D5F3251F8756B0B36DC0</key>
 		<dict>
@@ -3546,6 +3719,13 @@
 		<dict>
 			<key>fileRef</key>
 			<string>AEED6892412F88AF0D4E605E</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>AEF7AD8726D0FD4B54C8BAB3</key>
+		<dict>
+			<key>fileRef</key>
+			<string>1DBDF2E6FB8E91427B748A48</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
@@ -4944,6 +5124,17 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>F0EBD243630EE446E1390A05</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/Data/Repositories/MultiFoodRecognitionRepository.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>F117A3359E74F8FD2B3E99B1</key>
 		<dict>
 			<key>isa</key>
@@ -5157,6 +5348,24 @@
 			<key>runOnlyForDeploymentPostprocessing</key>
 			<string>0</string>
 		</dict>
+		<key>F981633C7A8919A8566653CB</key>
+		<dict>
+			<key>fileRef</key>
+			<string>37F39531005AEA1A3D855339</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>FADBF7886EB7110A114C7E83</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/Core/Utilities/BoundingBoxUtils.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>FAF8FAA6C8B5E32332DAFB9B</key>
 		<dict>
 			<key>fileRef</key>
@@ -5211,6 +5420,17 @@
 			<string>sourcecode.swift</string>
 			<key>path</key>
 			<string>NutriLens/Domain/UseCases/RequestPasswordResetUseCase.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>FCCD52B726C8A31CB47D5880</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/AI/Prediction/MultiFoodDetectionPipelineProtocol.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
