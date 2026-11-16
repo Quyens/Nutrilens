@@ -670,6 +670,161 @@ final class NutriLensUITests: XCTestCase {
             }
         }
     }
+
+    // MARK: - Comprehensive Product Demo Walkthrough (For Video Recording)
+    func testComprehensiveProductDemoVideo() throws {
+        let app = XCUIApplication()
+        app.launch()
+        dismissOnboardingIfPresent(app)
+
+        let homeTab = app.buttons["Trang chủ"]
+        if homeTab.waitForExistence(timeout: 5) {
+            homeTab.tap()
+        }
+
+        // 1. SCENE 1: HOME DASHBOARD & NUTRITION RINGS
+        sleep(2)
+        app.swipeUp()
+        sleep(2)
+        app.swipeDown()
+        sleep(1)
+
+        // 2. SCENE 2: CAMERA AI VIEW FINDER & CORE ML ON-DEVICE FOOD RECOGNITION
+        let scanTab = app.buttons["Quét"]
+        if scanTab.waitForExistence(timeout: 5) {
+            scanTab.tap()
+            sleep(2)
+
+            let phoButton = app.buttons["Phở Bò Tái Nạm"]
+            if phoButton.waitForExistence(timeout: 4) {
+                phoButton.tap()
+            } else {
+                let shutter = app.buttons["Chụp ảnh món ăn"]
+                if shutter.exists { shutter.tap() }
+            }
+            sleep(2)
+
+            let continueButton = app.buttons["Tiếp tục: Xem & Chỉnh Dinh Dưỡng"]
+            if continueButton.waitForExistence(timeout: 5) {
+                continueButton.tap()
+                sleep(2)
+
+                let generousPreset = app.buttons["Đầy đặn (600g)"]
+                if generousPreset.waitForExistence(timeout: 3) {
+                    generousPreset.tap()
+                    sleep(1)
+                }
+
+                app.swipeUp()
+                sleep(1)
+
+                let saveButton = app.buttons["Lưu vào nhật ký bữa ăn"]
+                if saveButton.waitForExistence(timeout: 4) {
+                    saveButton.tap()
+                    sleep(2)
+                }
+
+                let viewDiaryButton = app.buttons["Xem trong Nhật ký bữa ăn"]
+                if viewDiaryButton.waitForExistence(timeout: 3) {
+                    viewDiaryButton.tap()
+                    sleep(2)
+                }
+            }
+        }
+
+        // 3. SCENE 3: MEAL DIARY & HYDRATION
+        let diaryTab = app.buttons["Nhật ký"]
+        if diaryTab.waitForExistence(timeout: 4) {
+            diaryTab.tap()
+            sleep(2)
+            app.swipeUp()
+            sleep(1)
+            app.swipeDown()
+            sleep(1)
+        }
+
+        // 4. SCENE 4: WEEKLY MEAL PLANNER (Phase 04)
+        if homeTab.waitForExistence(timeout: 4) {
+            homeTab.tap()
+            sleep(1)
+        }
+        let plannerPill = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Kế hoạch tuần'")).firstMatch
+        if plannerPill.waitForExistence(timeout: 3) {
+            plannerPill.tap()
+            sleep(2)
+            let dayPill = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar_day_'")).element(boundBy: 2)
+            if dayPill.exists {
+                dayPill.tap()
+                sleep(1)
+            }
+            let backButton = app.buttons["Quay lại"]
+            if backButton.waitForExistence(timeout: 3) {
+                backButton.tap()
+                sleep(1)
+            }
+        }
+
+        // 5. SCENE 5: SMART SUGGESTIONS ENGINE (Phase 05)
+        let suggestionsPill = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Gợi ý món ăn'")).firstMatch
+        if suggestionsPill.waitForExistence(timeout: 3) {
+            suggestionsPill.tap()
+            sleep(2)
+            let reasonButton = app.buttons["Lý do gợi ý"].firstMatch
+            if reasonButton.waitForExistence(timeout: 3) {
+                reasonButton.tap()
+                sleep(2)
+                let closeButton = app.buttons["Đóng"]
+                if closeButton.exists {
+                    closeButton.tap()
+                    sleep(1)
+                }
+            }
+            let backButton = app.buttons["Quay lại"]
+            if backButton.waitForExistence(timeout: 3) {
+                backButton.tap()
+                sleep(1)
+            }
+        }
+
+        // 6. SCENE 6: BARCODE SCANNER (Phase 06)
+        let exploreTab = app.buttons["Khám phá"]
+        if exploreTab.waitForExistence(timeout: 4) {
+            exploreTab.tap()
+            sleep(2)
+            let barcodeBanner = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Quét mã vạch'")).firstMatch
+            if barcodeBanner.waitForExistence(timeout: 3) {
+                barcodeBanner.tap()
+                sleep(2)
+                let vinamilkChip = app.buttons["Vinamilk 180ml"]
+                if vinamilkChip.waitForExistence(timeout: 3) {
+                    vinamilkChip.tap()
+                    sleep(2)
+                    let logButton = app.buttons["Ghi vào Nhật ký bữa ăn"]
+                    if logButton.waitForExistence(timeout: 3) {
+                        logButton.tap()
+                        sleep(1)
+                    }
+                    let closeButton = app.buttons["Đóng"]
+                    if closeButton.exists {
+                        closeButton.tap()
+                        sleep(1)
+                    }
+                }
+                let dismissScanner = app.buttons.element(boundBy: 0)
+                if dismissScanner.exists {
+                    dismissScanner.tap()
+                    sleep(1)
+                }
+            }
+        }
+
+        // 7. RETURN TO HOME & FINISH
+        if homeTab.waitForExistence(timeout: 4) {
+            homeTab.tap()
+            sleep(2)
+        }
+    }
 }
+
 
 
