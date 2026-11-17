@@ -121,9 +121,20 @@ public enum BoundingBoxUtils {
     // MARK: - Safe Image Sub-Region Cropping
 
     #if canImport(UIKit)
+    /// Normalizes image orientation to .up so CoreGraphics pixel coordinates strictly match UIKit / SwiftUI view coordinates.
+    public static func normalizeOrientation(image: UIImage) -> UIImage {
+        if image.imageOrientation == .up { return image }
+        UIGraphicsBeginImageContextWithOptions(image.size, false, image.scale)
+        image.draw(in: CGRect(origin: .zero, size: image.size))
+        let normalized = UIGraphicsGetImageFromCurrentImageContext()
+        UIGraphicsEndImageContext()
+        return normalized ?? image
+    }
+
     /// Safely crops a normalized sub-region (in normalized SwiftUI coordinates: top-left origin) from a UIImage.
     public static func cropImage(from uiImage: UIImage, normalizedBox: BoundingBox, paddingRatio: CGFloat = 0.04) -> UIImage? {
-        guard let cgImage = uiImage.cgImage else { return nil }
+        let normalizedImage = normalizeOrientation(image: uiImage)
+        guard let cgImage = normalizedImage.cgImage else { return nil }
 
         let imgW = CGFloat(cgImage.width)
         let imgH = CGFloat(cgImage.height)
@@ -150,7 +161,7 @@ public enum BoundingBoxUtils {
         guard cropRect.width > 5, cropRect.height > 5 else { return nil }
 
         guard let croppedCg = cgImage.cropping(to: cropRect) else { return nil }
-        return UIImage(cgImage: croppedCg, scale: uiImage.scale, orientation: uiImage.imageOrientation)
+        return UIImage(cgImage: croppedCg, scale: normalizedImage.scale, orientation: .up)
     }
     #endif
 }

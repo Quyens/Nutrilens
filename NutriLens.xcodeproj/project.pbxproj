@@ -156,6 +156,7 @@
 				<string>0793FD2B615A9E94810E38AA</string>
 				<string>4B88C1470191E414CC073C89</string>
 				<string>0BFB1F3270C90E7B150CF658</string>
+				<string>9AC5948111EF54B54A705499</string>
 				<string>113CDB34599351DB21CD8402</string>
 				<string>6DCA37462DCF4103EC9A21F1</string>
 				<string>927EE659491BFBA8FB917EDE</string>
@@ -926,6 +927,7 @@
 				<string>30DDA99F1B45B391CE947152</string>
 				<string>72C637204C9A1D91FDE96786</string>
 				<string>E74CC9E9B47B8098D982282A</string>
+				<string>A39AEC79D6422185DDE590F0</string>
 				<string>B11FA3435070BB63BF4FB1C9</string>
 				<string>C8E175E635C908253AD55839</string>
 				<string>D315D20230916E8C3448716E</string>
@@ -3379,6 +3381,13 @@
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
+		<key>9AC5948111EF54B54A705499</key>
+		<dict>
+			<key>fileRef</key>
+			<string>A39AEC79D6422185DDE590F0</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
 		<key>9BD8B78C43738926DFCAB1F7</key>
 		<dict>
 			<key>isa</key>
@@ -3581,6 +3590,17 @@
 			<string>6E8FA1EF4E7D53FCC439EC54</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
+		</dict>
+		<key>A39AEC79D6422185DDE590F0</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLensTests/UnitTests/RealImageMultiFoodEvaluationTests.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
 		</dict>
 		<key>A3CB70063B1455BAD0E32C07</key>
 		<dict>

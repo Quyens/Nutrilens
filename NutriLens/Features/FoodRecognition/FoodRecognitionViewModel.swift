@@ -147,7 +147,8 @@ public final class FoodRecognitionViewModel: ObservableObject {
 
             // Phase 07: Multi-food detection pipeline
             let imageSize = img?.size ?? CGSize(width: 800, height: 600)
-            if let multiResult = try? await recognizeMultiFoodUseCase.execute(imageData: data, originalImageSize: imageSize) {
+            if let multiResult = try? await recognizeMultiFoodUseCase.execute(imageData: data, originalImageSize: imageSize),
+               !multiResult.regions.isEmpty {
                 self.multiFoodResult = multiResult
                 self.detectedRegions = multiResult.regions
                 self.selectedRegionId = multiResult.regions.first?.id

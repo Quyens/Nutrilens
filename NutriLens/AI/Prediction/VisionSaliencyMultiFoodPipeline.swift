@@ -20,17 +20,35 @@ public final class VisionSaliencyMultiFoodPipeline: MultiFoodDetectionPipelinePr
     private let imagePreprocessor: ImagePreprocessorProtocol
     private let iouNmsThreshold: Double
     private let minimumBoxDimension: CGFloat
+    private let minimumRegionConfidence: Double
 
     public init(
         modelInferenceEngine: ModelInferenceProtocol = CoreMLFoodInferenceEngine(),
         imagePreprocessor: ImagePreprocessorProtocol = ImagePreprocessor(),
-        iouNmsThreshold: Double = 0.45,
-        minimumBoxDimension: CGFloat = 0.08
+        iouNmsThreshold: Double = 0.35,
+        minimumBoxDimension: CGFloat = 0.08,
+        minimumRegionConfidence: Double = 0.30
     ) {
         self.modelInferenceEngine = modelInferenceEngine
         self.imagePreprocessor = imagePreprocessor
         self.iouNmsThreshold = iouNmsThreshold
         self.minimumBoxDimension = minimumBoxDimension
+        self.minimumRegionConfidence = minimumRegionConfidence
+    }
+
+    public convenience init(
+        modelInferenceEngine: ModelInferenceProtocol = CoreMLFoodInferenceEngine(),
+        imagePreprocessor: ImagePreprocessorProtocol = ImagePreprocessor(),
+        iouNmsThreshold: Double = 0.35,
+        minimumBoxDimension: CGFloat = 0.08
+    ) {
+        self.init(
+            modelInferenceEngine: modelInferenceEngine,
+            imagePreprocessor: imagePreprocessor,
+            iouNmsThreshold: iouNmsThreshold,
+            minimumBoxDimension: minimumBoxDimension,
+            minimumRegionConfidence: 0.30
+        )
     }
 
     // MARK: - Multi-Food Detection & Recognition
@@ -57,7 +75,7 @@ public final class VisionSaliencyMultiFoodPipeline: MultiFoodDetectionPipelinePr
         #endif
 
         // 1. Propose candidate regions using Apple Vision Objectness Saliency
-        var proposedVisionBoxes = try await extractSaliencyBoundingBoxes(from: imageData)
+        let proposedVisionBoxes = try extractSaliencyBoundingBoxes(from: imageData)
 
         // 2. Rectify Vision coordinates (bottom-left origin) to SwiftUI normalized coordinates (top-left origin)
         var candidateBoxes: [BoundingBox] = proposedVisionBoxes.compactMap { visionBox in
@@ -70,9 +88,18 @@ public final class VisionSaliencyMultiFoodPipeline: MultiFoodDetectionPipelinePr
             return swiftUIBox
         }
 
-        // 3. Fallback: If saliency found 0 regions, propose a balanced central food frame
+        // 3. Fallback: If saliency found 0 regions (e.g. on simulator or full-frame capture),
+        // propose candidate spatial frames tailored to image aspect ratio.
         if candidateBoxes.isEmpty {
-            candidateBoxes.append(BoundingBox(x: 0.10, y: 0.10, width: 0.80, height: 0.80))
+            let aspectRatio = originalImageSize.width / max(1.0, originalImageSize.height)
+            if aspectRatio >= 1.4 {
+                // Wide landscape composition: Propose dual horizontal food zones
+                candidateBoxes.append(BoundingBox(x: 0.05, y: 0.15, width: 0.42, height: 0.70))
+                candidateBoxes.append(BoundingBox(x: 0.53, y: 0.15, width: 0.42, height: 0.70))
+            } else {
+                // Standard/Portrait/Square composition: Propose balanced central food frame
+                candidateBoxes.append(BoundingBox(x: 0.10, y: 0.10, width: 0.80, height: 0.80))
+            }
         }
 
         // 4. Classify each candidate region independently
@@ -81,7 +108,10 @@ public final class VisionSaliencyMultiFoodPipeline: MultiFoodDetectionPipelinePr
         #if canImport(UIKit)
         for box in candidateBoxes {
             if let region = try? await classifyRegionBox(from: uiImage, box: box) {
-                recognizedRegions.append(region)
+                // Only retain candidate regions that meet minimum recognition confidence
+                if region.confidence >= minimumRegionConfidence {
+                    recognizedRegions.append(region)
+                }
             }
         }
         #endif
@@ -92,31 +122,16 @@ public final class VisionSaliencyMultiFoodPipeline: MultiFoodDetectionPipelinePr
             iouThreshold: iouNmsThreshold
         )
 
-        // Ensure at least one region is returned if input had image data
-        let finalRegions: [DetectedFoodRegion]
-        if filteredRegions.isEmpty {
-            let defaultDish = VietnameseNutritionDatabase.findBestMatch(for: "pho", confidence: 0.85)
-            let fallbackRegion = DetectedFoodRegion(
-                boundingBox: BoundingBox(x: 0.10, y: 0.10, width: 0.80, height: 0.80),
-                primaryCandidate: defaultDish,
-                alternativeCandidates: [],
-                confidence: 0.85,
-                verificationStatus: .predicted
-            )
-            finalRegions = [fallbackRegion]
-        } else {
-            finalRegions = filteredRegions
-        }
-
+        let isOOD = filteredRegions.isEmpty
         let elapsed = CFAbsoluteTimeGetCurrent() - startTime
 
         return MultiFoodRecognitionResult(
-            regions: finalRegions,
+            regions: filteredRegions,
             originalImageSize: originalImageSize,
             inferenceDurationSeconds: elapsed,
             detectionEngine: "Apple Vision Objectness Saliency + NMS",
             classificationEngine: modelInferenceEngine.activeEngineDescription,
-            isOutOfDistribution: false
+            isOutOfDistribution: isOOD
         )
     }
 
@@ -179,38 +194,38 @@ public final class VisionSaliencyMultiFoodPipeline: MultiFoodDetectionPipelinePr
 
     // MARK: - Vision Saliency Extraction
 
-    private func extractSaliencyBoundingBoxes(from imageData: Data) async throws -> [BoundingBox] {
-        return try await withCheckedThrowingContinuation { continuation in
-            let request = VNGenerateObjectnessBasedSaliencyImageRequest { req, error in
-                if let error = error {
-                    continuation.resume(throwing: AppError.inferenceFailed("Vision Saliency thất bại: \(error.localizedDescription)"))
-                    return
-                }
+    private func extractSaliencyBoundingBoxes(from imageData: Data) throws -> [BoundingBox] {
+        let request = VNGenerateObjectnessBasedSaliencyImageRequest()
+        #if targetEnvironment(simulator)
+        request.usesCPUOnly = true
+        #endif
 
-                guard let observations = req.results as? [VNSaliencyImageObservation],
-                      let firstObservation = observations.first else {
-                    continuation.resume(returning: [])
-                    return
-                }
-
-                let boxes = (firstObservation.salientObjects ?? []).map { obj in
-                    BoundingBox(
-                        x: Double(obj.boundingBox.origin.x),
-                        y: Double(obj.boundingBox.origin.y),
-                        width: Double(obj.boundingBox.width),
-                        height: Double(obj.boundingBox.height)
-                    )
-                }
-
-                continuation.resume(returning: boxes)
-            }
-
-            let handler = VNImageRequestHandler(data: imageData, options: [:])
+        let handler = VNImageRequestHandler(data: imageData, options: [:])
+        do {
+            try handler.perform([request])
+        } catch {
+            // If Neural Engine/GPU espresso fails on simulator, fallback to CPU only
+            request.usesCPUOnly = true
             do {
                 try handler.perform([request])
             } catch {
-                continuation.resume(throwing: AppError.inferenceFailed("Không thể thực thi VNImageRequestHandler: \(error.localizedDescription)"))
+                AppLogger.ai.warning("Vision Saliency extraction failed: \(error.localizedDescription)")
+                return []
             }
+        }
+
+        guard let observations = request.results as? [VNSaliencyImageObservation],
+              let firstObservation = observations.first else {
+            return []
+        }
+
+        return (firstObservation.salientObjects ?? []).map { obj in
+            BoundingBox(
+                x: Double(obj.boundingBox.origin.x),
+                y: Double(obj.boundingBox.origin.y),
+                width: Double(obj.boundingBox.width),
+                height: Double(obj.boundingBox.height)
+            )
         }
     }
 
