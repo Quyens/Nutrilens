@@ -90,7 +90,9 @@ public final class VisionSaliencyMultiFoodPipeline: MultiFoodDetectionPipelinePr
 
         // 3. Fallback: If saliency found 0 regions (e.g. on simulator or full-frame capture),
         // propose candidate spatial frames tailored to image aspect ratio.
+        var usedSpatialFallback = false
         if candidateBoxes.isEmpty {
+            usedSpatialFallback = true
             let aspectRatio = originalImageSize.width / max(1.0, originalImageSize.height)
             if aspectRatio >= 1.4 {
                 // Wide landscape composition: Propose dual horizontal food zones
@@ -124,12 +126,15 @@ public final class VisionSaliencyMultiFoodPipeline: MultiFoodDetectionPipelinePr
 
         let isOOD = filteredRegions.isEmpty
         let elapsed = CFAbsoluteTimeGetCurrent() - startTime
+        let detectionEngineName = usedSpatialFallback
+            ? "Spatial Aspect-Ratio Grid Fallback + NMS (Simulator/Zero-Saliency)"
+            : "Apple Vision Objectness Saliency + NMS"
 
         return MultiFoodRecognitionResult(
             regions: filteredRegions,
             originalImageSize: originalImageSize,
             inferenceDurationSeconds: elapsed,
-            detectionEngine: "Apple Vision Objectness Saliency + NMS",
+            detectionEngine: detectionEngineName,
             classificationEngine: modelInferenceEngine.activeEngineDescription,
             isOutOfDistribution: isOOD
         )
