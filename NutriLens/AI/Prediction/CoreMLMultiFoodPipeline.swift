@@ -41,6 +41,7 @@ public struct SSDLiteAnchorDecoder: Sendable {
         rawScores: MLMultiArray,
         confidenceThreshold: Float = 0.48,
         nmsIoUThreshold: Float = 0.45,
+        nmsIoMinThreshold: Float = 0.75,
         targetWidth: CGFloat,
         targetHeight: CGFloat
     ) -> [(rect: CGRect, score: Float)] {
@@ -95,13 +96,19 @@ public struct SSDLiteAnchorDecoder: Sendable {
             candidateScores.append(foodScore)
         }
 
-        return applyNMS(boxes: candidateBoxes, scores: candidateScores, iouThreshold: nmsIoUThreshold)
+        return applyNMS(
+            boxes: candidateBoxes,
+            scores: candidateScores,
+            iouThreshold: nmsIoUThreshold,
+            ioMinThreshold: nmsIoMinThreshold
+        )
     }
 
     public func applyNMS(
         boxes: [CGRect],
         scores: [Float],
-        iouThreshold: Float
+        iouThreshold: Float,
+        ioMinThreshold: Float = 0.75
     ) -> [(rect: CGRect, score: Float)] {
         guard !boxes.isEmpty else { return [] }
 
@@ -115,13 +122,20 @@ public struct SSDLiteAnchorDecoder: Sendable {
             if suppressed.contains(i) { continue }
             selected.append((boxes[i], scores[i]))
 
+            let a_i = boxes[i].width * boxes[i].height
+
             for j in indices where j != i && !suppressed.contains(j) {
                 let inter = boxes[i].intersection(boxes[j])
                 let interArea = inter.isNull ? 0.0 : inter.width * inter.height
-                let unionArea = boxes[i].width * boxes[i].height + boxes[j].width * boxes[j].height - interArea
-                let iou = unionArea > 0 ? Float(interArea / unionArea) : 0.0
+                guard interArea > 0 else { continue }
 
-                if iou >= iouThreshold {
+                let a_j = boxes[j].width * boxes[j].height
+                let unionArea = a_i + a_j - interArea
+                let iou = unionArea > 0 ? Float(interArea / unionArea) : 0.0
+                let minArea = min(a_i, a_j)
+                let ioMin = minArea > 0 ? Float(interArea / minArea) : 0.0
+
+                if iou >= iouThreshold || ioMin >= ioMinThreshold {
                     suppressed.insert(j)
                 }
             }
@@ -141,6 +155,7 @@ public final class CoreMLMultiFoodPipeline: MultiFoodDetectionPipelineProtocol, 
 
     public var detectorConfidenceThreshold: Float = 0.48
     public var nmsIoUThreshold: Float = 0.45
+    public var nmsIoMinThreshold: Float = 0.75
     public var cropSafetyPaddingRatio: CGFloat = 0.08
     public var oodWarningThreshold: Float = 0.70
 
@@ -301,6 +316,7 @@ public final class CoreMLMultiFoodPipeline: MultiFoodDetectionPipelineProtocol, 
             rawScores: scores,
             confidenceThreshold: detectorConfidenceThreshold,
             nmsIoUThreshold: nmsIoUThreshold,
+            nmsIoMinThreshold: nmsIoMinThreshold,
             targetWidth: width,
             targetHeight: height
         )

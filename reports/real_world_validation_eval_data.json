@@ -1,0 +1,675 @@
+{
+  "1_two_different_dishes": [
+    {
+      "image": "274_jpg.rf.0d97100fd609d2bed3682e30ca97b52b.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 53.7,
+      "cls_latency_ms": 167.0,
+      "total_latency_ms": 220.8,
+      "items": [
+        {
+          "box_xyxy": [
+            313.0,
+            231.5,
+            551.8,
+            544.4
+          ],
+          "box_norm": [
+            0.3617,
+            0.489,
+            0.8507,
+            0.8623
+          ],
+          "det_confidence": 0.5549,
+          "cls_confidence": 0.9134,
+          "canonical_slug": "chao_long",
+          "vietnamese_name": "Ch\u00e1o l\u00f2ng",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            272.6,
+            6.1,
+            482.2,
+            176.9
+          ],
+          "box_norm": [
+            0.0095,
+            0.4259,
+            0.2764,
+            0.7534
+          ],
+          "det_confidence": 0.4912,
+          "cls_confidence": 0.2036,
+          "canonical_slug": "banh_duc",
+          "vietnamese_name": "B\u00e1nh \u0111\u00fac",
+          "is_ood": true
+        }
+      ],
+      "ground_truth_description": "Ch\u00e1o l\u00f2ng + B\u00e1nh \u0111\u00fac"
+    },
+    {
+      "image": "48_jpg.rf.7ae213f6c5fb70c112def841c10f8cf6.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 42.6,
+      "cls_latency_ms": 166.0,
+      "total_latency_ms": 208.7,
+      "items": [
+        {
+          "box_xyxy": [
+            74.3,
+            99.9,
+            315.9,
+            483.5
+          ],
+          "box_norm": [
+            0.1561,
+            0.1161,
+            0.7554,
+            0.4935
+          ],
+          "det_confidence": 0.5931,
+          "cls_confidence": 0.8041,
+          "canonical_slug": "banh_duc",
+          "vietnamese_name": "B\u00e1nh \u0111\u00fac",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            352.5,
+            47.6,
+            596.8,
+            540.5
+          ],
+          "box_norm": [
+            0.0743,
+            0.5509,
+            0.8445,
+            0.9325
+          ],
+          "det_confidence": 0.4938,
+          "cls_confidence": 0.4263,
+          "canonical_slug": "nem_chua",
+          "vietnamese_name": "Nem chua",
+          "is_ood": true
+        }
+      ],
+      "ground_truth_description": "B\u00e1nh \u0111\u00fac + Nem chua"
+    }
+  ],
+  "2_three_different_dishes": [
+    {
+      "image": "sample_01_chao_long_multi_dish.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 42.1,
+      "cls_latency_ms": 244.9,
+      "total_latency_ms": 287.1,
+      "items": [
+        {
+          "box_xyxy": [
+            74.5,
+            318.7,
+            399.0,
+            610.2
+          ],
+          "box_norm": [
+            0.498,
+            0.1164,
+            0.9535,
+            0.6235
+          ],
+          "det_confidence": 0.5571,
+          "cls_confidence": 0.9549,
+          "canonical_slug": "chao_long",
+          "vietnamese_name": "Ch\u00e1o l\u00f2ng",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            393.9,
+            109.4,
+            594.2,
+            268.7
+          ],
+          "box_norm": [
+            0.1709,
+            0.6155,
+            0.4199,
+            0.9285
+          ],
+          "det_confidence": 0.5198,
+          "cls_confidence": 0.9786,
+          "canonical_slug": "chao_long",
+          "vietnamese_name": "Ch\u00e1o l\u00f2ng",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            77.1,
+            0.7,
+            277.6,
+            130.3
+          ],
+          "box_norm": [
+            0.0011,
+            0.1204,
+            0.2035,
+            0.4338
+          ],
+          "det_confidence": 0.4962,
+          "cls_confidence": 0.789,
+          "canonical_slug": "chao_long",
+          "vietnamese_name": "Ch\u00e1o l\u00f2ng",
+          "is_ood": false
+        }
+      ],
+      "ground_truth_description": "Ch\u00e1o l\u00f2ng x3 bowls"
+    },
+    {
+      "image": "590_jpg.rf.fed6994e83996b0af664d8bf46073ba0.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 41.5,
+      "cls_latency_ms": 241.7,
+      "total_latency_ms": 283.3,
+      "items": [
+        {
+          "box_xyxy": [
+            80.6,
+            287.1,
+            465.8,
+            531.8
+          ],
+          "box_norm": [
+            0.4485,
+            0.1259,
+            0.831,
+            0.7277
+          ],
+          "det_confidence": 0.5682,
+          "cls_confidence": 0.9667,
+          "canonical_slug": "chao_long",
+          "vietnamese_name": "Ch\u00e1o l\u00f2ng",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            191.8,
+            161.0,
+            426.4,
+            284.3
+          ],
+          "box_norm": [
+            0.2516,
+            0.2998,
+            0.4442,
+            0.6663
+          ],
+          "det_confidence": 0.4913,
+          "cls_confidence": 0.2218,
+          "canonical_slug": "cao_lau",
+          "vietnamese_name": "Cao l\u1ea7u",
+          "is_ood": true
+        },
+        {
+          "box_xyxy": [
+            235.7,
+            59.9,
+            440.1,
+            154.0
+          ],
+          "box_norm": [
+            0.0935,
+            0.3682,
+            0.2406,
+            0.6876
+          ],
+          "det_confidence": 0.4856,
+          "cls_confidence": 0.2212,
+          "canonical_slug": "banh_canh",
+          "vietnamese_name": "B\u00e1nh canh",
+          "is_ood": true
+        }
+      ],
+      "ground_truth_description": "Ch\u00e1o l\u00f2ng + Cao l\u1ea7u + B\u00e1nh canh"
+    },
+    {
+      "image": "276_jpg.rf.43e502ee8bbea6bd54ac0caa13a674b4.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 42.1,
+      "cls_latency_ms": 243.2,
+      "total_latency_ms": 285.4,
+      "items": [
+        {
+          "box_xyxy": [
+            24.5,
+            97.5,
+            261.1,
+            328.2
+          ],
+          "box_norm": [
+            0.1524,
+            0.0383,
+            0.5128,
+            0.4079
+          ],
+          "det_confidence": 0.5344,
+          "cls_confidence": 0.7734,
+          "canonical_slug": "chao_long",
+          "vietnamese_name": "Ch\u00e1o l\u00f2ng",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            153.2,
+            337.4,
+            406.8,
+            561.4
+          ],
+          "box_norm": [
+            0.5272,
+            0.2394,
+            0.8772,
+            0.6357
+          ],
+          "det_confidence": 0.5218,
+          "cls_confidence": 0.2114,
+          "canonical_slug": "nem_chua",
+          "vietnamese_name": "Nem chua",
+          "is_ood": true
+        },
+        {
+          "box_xyxy": [
+            363.3,
+            151.2,
+            606.6,
+            369.6
+          ],
+          "box_norm": [
+            0.2363,
+            0.5676,
+            0.5775,
+            0.9479
+          ],
+          "det_confidence": 0.4929,
+          "cls_confidence": 0.809,
+          "canonical_slug": "chao_long",
+          "vietnamese_name": "Ch\u00e1o l\u00f2ng",
+          "is_ood": false
+        }
+      ],
+      "ground_truth_description": "Ch\u00e1o l\u00f2ng + Nem chua + Ch\u00e1o l\u00f2ng"
+    }
+  ],
+  "3_four_or_more_dishes": [
+    {
+      "image": "557_jpg.rf.839a0e63c0d68ab3b77e6ad3914a6ad7.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 42.4,
+      "cls_latency_ms": 248.7,
+      "total_latency_ms": 291.2,
+      "items": [
+        {
+          "box_xyxy": [
+            306.5,
+            12.3,
+            576.1,
+            303.8
+          ],
+          "box_norm": [
+            0.0192,
+            0.4789,
+            0.4747,
+            0.9002
+          ],
+          "det_confidence": 0.5262,
+          "cls_confidence": 0.8923,
+          "canonical_slug": "bun_dau_mam_tom",
+          "vietnamese_name": "B\u00fan \u0111\u1eadu m\u1eafm t\u00f4m",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            16.8,
+            255.9,
+            467.9,
+            596.2
+          ],
+          "box_norm": [
+            0.3999,
+            0.0262,
+            0.9315,
+            0.7311
+          ],
+          "det_confidence": 0.5112,
+          "cls_confidence": 0.8846,
+          "canonical_slug": "bun_dau_mam_tom",
+          "vietnamese_name": "B\u00fan \u0111\u1eadu m\u1eafm t\u00f4m",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            409.7,
+            377.3,
+            622.4,
+            626.2
+          ],
+          "box_norm": [
+            0.5896,
+            0.6402,
+            0.9784,
+            0.9726
+          ],
+          "det_confidence": 0.4821,
+          "cls_confidence": 0.9432,
+          "canonical_slug": "bun_dau_mam_tom",
+          "vietnamese_name": "B\u00fan \u0111\u1eadu m\u1eafm t\u00f4m",
+          "is_ood": false
+        }
+      ],
+      "ground_truth_description": "B\u00fan \u0111\u1eadu m\u1eafm t\u00f4m communal dishes"
+    },
+    {
+      "image": "141_jpg.rf.8ee6af0ba7408078dc0770856bd0f0fa.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 42.9,
+      "cls_latency_ms": 325.8,
+      "total_latency_ms": 368.9,
+      "items": [
+        {
+          "box_xyxy": [
+            260.1,
+            31.4,
+            496.4,
+            201.2
+          ],
+          "box_norm": [
+            0.049,
+            0.4064,
+            0.3144,
+            0.7756
+          ],
+          "det_confidence": 0.5592,
+          "cls_confidence": 0.8423,
+          "canonical_slug": "chao_long",
+          "vietnamese_name": "Ch\u00e1o l\u00f2ng",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            51.1,
+            347.8,
+            313.2,
+            622.9
+          ],
+          "box_norm": [
+            0.5434,
+            0.0799,
+            0.9733,
+            0.4894
+          ],
+          "det_confidence": 0.5284,
+          "cls_confidence": 0.6744,
+          "canonical_slug": "bun_dau_mam_tom",
+          "vietnamese_name": "B\u00fan \u0111\u1eadu m\u1eafm t\u00f4m",
+          "is_ood": true
+        },
+        {
+          "box_xyxy": [
+            30.4,
+            95.8,
+            254.8,
+            318.1
+          ],
+          "box_norm": [
+            0.1497,
+            0.0475,
+            0.497,
+            0.3981
+          ],
+          "det_confidence": 0.5046,
+          "cls_confidence": 0.1529,
+          "canonical_slug": "nem_chua",
+          "vietnamese_name": "Nem chua",
+          "is_ood": true
+        },
+        {
+          "box_xyxy": [
+            398.2,
+            329.5,
+            618.7,
+            583.2
+          ],
+          "box_norm": [
+            0.5149,
+            0.6222,
+            0.9113,
+            0.9668
+          ],
+          "det_confidence": 0.4853,
+          "cls_confidence": 0.2875,
+          "canonical_slug": "banh_trang_nuong",
+          "vietnamese_name": "B\u00e1nh tr\u00e1ng n\u01b0\u1edbng",
+          "is_ood": true
+        }
+      ],
+      "ground_truth_description": "Vietnamese street food spread"
+    }
+  ],
+  "4_two_instances_same_food": [
+    {
+      "image": "sample_02_banh_mi_double.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 42.6,
+      "cls_latency_ms": 165.0,
+      "total_latency_ms": 207.8,
+      "items": [
+        {
+          "box_xyxy": [
+            42.9,
+            253.5,
+            292.6,
+            579.3
+          ],
+          "box_norm": [
+            0.3962,
+            0.067,
+            0.9051,
+            0.4571
+          ],
+          "det_confidence": 0.5224,
+          "cls_confidence": 0.8468,
+          "canonical_slug": "banh_mi",
+          "vietnamese_name": "B\u00e1nh m\u00ec",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            166.0,
+            13.5,
+            426.5,
+            192.1
+          ],
+          "box_norm": [
+            0.021,
+            0.2594,
+            0.3002,
+            0.6664
+          ],
+          "det_confidence": 0.4844,
+          "cls_confidence": 0.8533,
+          "canonical_slug": "banh_mi",
+          "vietnamese_name": "B\u00e1nh m\u00ec",
+          "is_ood": false
+        }
+      ],
+      "ground_truth_description": "2x B\u00e1nh m\u00ec th\u1ecbt"
+    },
+    {
+      "image": "590_jpg.rf.5374c13a8818c8b61ea7efc8e2533eb6.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 41.6,
+      "cls_latency_ms": 162.5,
+      "total_latency_ms": 204.1,
+      "items": [
+        {
+          "box_xyxy": [
+            198.9,
+            208.5,
+            472.4,
+            538.0
+          ],
+          "box_norm": [
+            0.3259,
+            0.3108,
+            0.8406,
+            0.7381
+          ],
+          "det_confidence": 0.5796,
+          "cls_confidence": 0.9459,
+          "canonical_slug": "com_tam",
+          "vietnamese_name": "C\u01a1m t\u1ea5m",
+          "is_ood": false
+        },
+        {
+          "box_xyxy": [
+            74.3,
+            5.2,
+            273.0,
+            162.3
+          ],
+          "box_norm": [
+            0.0081,
+            0.116,
+            0.2537,
+            0.4265
+          ],
+          "det_confidence": 0.5212,
+          "cls_confidence": 0.8149,
+          "canonical_slug": "com_tam",
+          "vietnamese_name": "C\u01a1m t\u1ea5m",
+          "is_ood": false
+        }
+      ],
+      "ground_truth_description": "2x C\u01a1m t\u1ea5m plates"
+    }
+  ],
+  "5_compound_plate": [
+    {
+      "image": "sample_03_com_tam_plate.jpg",
+      "orig_size": [
+        1080,
+        776
+      ],
+      "det_latency_ms": 41.3,
+      "cls_latency_ms": 84.5,
+      "total_latency_ms": 125.8,
+      "items": [
+        {
+          "box_xyxy": [
+            29.5,
+            42.6,
+            1033.5,
+            748.0
+          ],
+          "box_norm": [
+            0.0549,
+            0.0273,
+            0.9639,
+            0.957
+          ],
+          "det_confidence": 0.4938,
+          "cls_confidence": 0.9299,
+          "canonical_slug": "com_tam",
+          "vietnamese_name": "C\u01a1m t\u1ea5m",
+          "is_ood": false
+        }
+      ],
+      "ground_truth_description": "1x C\u01a1m t\u1ea5m s\u01b0\u1eddn b\u00ec ch\u1ea3 platter"
+    }
+  ],
+  "6_empty_plates_and_utensils": [
+    {
+      "image": "sample_04_negative_empty_table.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 73.4,
+      "cls_latency_ms": 0.0,
+      "total_latency_ms": 73.5,
+      "items": [],
+      "ground_truth_description": "Empty wooden table"
+    },
+    {
+      "image": "empty_white_plate.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 84.8,
+      "cls_latency_ms": 90.4,
+      "total_latency_ms": 175.3,
+      "items": [
+        {
+          "box_xyxy": [
+            189.5,
+            195.0,
+            465.0,
+            478.5
+          ],
+          "box_norm": [
+            0.3047,
+            0.296,
+            0.7476,
+            0.7266
+          ],
+          "det_confidence": 0.5746,
+          "cls_confidence": 0.0623,
+          "canonical_slug": "banh_duc",
+          "vietnamese_name": "B\u00e1nh \u0111\u00fac",
+          "is_ood": true
+        }
+      ],
+      "ground_truth_description": "Empty white plate"
+    },
+    {
+      "image": "table_utensils_napkin.jpg",
+      "orig_size": [
+        640,
+        640
+      ],
+      "det_latency_ms": 41.8,
+      "cls_latency_ms": 0.0,
+      "total_latency_ms": 41.8,
+      "items": [],
+      "ground_truth_description": "Utensils and napkins"
+    }
+  ]
+}

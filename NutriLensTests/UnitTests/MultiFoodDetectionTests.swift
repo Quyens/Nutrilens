@@ -116,6 +116,61 @@ final class MultiFoodDetectionTests: XCTestCase {
         XCTAssertEqual(kept.last?.primaryCandidate.vietnameseName, "Bánh Mì Thịt Nguội")
     }
 
+    func testIoMinContainmentCalculation() {
+        // Box 1: area = 0.10 * 0.10 = 0.01
+        let smallBox = BoundingBox(x: 0.20, y: 0.20, width: 0.10, height: 0.10)
+        // Box 2: area = 0.80 * 0.80 = 0.64, completely encloses Box 1
+        let containerBox = BoundingBox(x: 0.10, y: 0.10, width: 0.80, height: 0.80)
+
+        let iou = BoundingBoxUtils.intersectionOverUnion(box1: smallBox, box2: containerBox)
+        let ioMin = BoundingBoxUtils.intersectionOverMinArea(box1: smallBox, box2: containerBox)
+
+        // IoU is tiny (0.01 / 0.64 = ~0.0156)
+        XCTAssertLessThan(iou, 0.05)
+        // IoMin is 1.0 (100% of smaller box is contained)
+        XCTAssertEqual(ioMin, 1.0, accuracy: 0.001)
+
+        // Two side-by-side dishes:
+        let dish1 = BoundingBox(x: 0.10, y: 0.20, width: 0.35, height: 0.35)
+        let dish2 = BoundingBox(x: 0.55, y: 0.20, width: 0.35, height: 0.35)
+        let disjointIoMin = BoundingBoxUtils.intersectionOverMinArea(box1: dish1, box2: dish2)
+        XCTAssertEqual(disjointIoMin, 0.0, accuracy: 0.001)
+    }
+
+    func testDuplicateEnclosingBoxSuppression() {
+        let banhMi = VietnameseNutritionDatabase.findBestMatch(for: "banh_mi", confidence: 0.90)
+
+        // Bread 1 (left)
+        let bread1 = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.067, y: 0.396, width: 0.390, height: 0.509),
+            primaryCandidate: banhMi,
+            confidence: 0.522
+        )
+        // Bread 2 (top right)
+        let bread2 = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.259, y: 0.021, width: 0.407, height: 0.279),
+            primaryCandidate: banhMi,
+            confidence: 0.484
+        )
+        // Duplicate enclosing proposal covering both breads with lower confidence
+        let container = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.188, y: 0.040, width: 0.773, height: 0.875),
+            primaryCandidate: banhMi,
+            confidence: 0.480
+        )
+
+        let filtered = BoundingBoxUtils.nonMaximumSuppression(
+            regions: [bread1, bread2, container],
+            iouThreshold: 0.45,
+            ioMinThreshold: 0.75
+        )
+
+        XCTAssertEqual(filtered.count, 2, "Duplicate container box must be suppressed by IoMin filtering.")
+        XCTAssertTrue(filtered.contains { $0.id == bread1.id })
+        XCTAssertTrue(filtered.contains { $0.id == bread2.id })
+        XCTAssertFalse(filtered.contains { $0.id == container.id })
+    }
+
     // MARK: - 3. Domain Multi-Food Result & Nutrition Aggregates
 
     func testMultiFoodNutritionalAggregates() {

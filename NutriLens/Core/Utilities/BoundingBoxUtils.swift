@@ -89,10 +89,34 @@ public enum BoundingBoxUtils {
         return max(0.0, min(1.0, intersectionArea / unionArea))
     }
 
-    /// Performs Non-Maximum Suppression (NMS) to eliminate duplicate/redundant overlapping region detections.
+    /// Calculates Intersection-over-Minimum-Area (IoMin) between two bounding boxes.
+    /// This measures containment/enclosure: if a smaller box is substantially enclosed by a larger container box
+    /// or duplicate proposal, IoMin approaches 1.0 even if the union is large and IoU is small.
+    public static func intersectionOverMinArea(box1: BoundingBox, box2: BoundingBox) -> Double {
+        let r1 = CGRect(x: box1.x, y: box1.y, width: box1.width, height: box1.height)
+        let r2 = CGRect(x: box2.x, y: box2.y, width: box2.width, height: box2.height)
+
+        let intersection = r1.intersection(r2)
+        if intersection.isNull || intersection.isEmpty {
+            return 0.0
+        }
+
+        let intersectionArea = Double(intersection.width * intersection.height)
+        let a1 = Double(r1.width * r1.height)
+        let a2 = Double(r2.width * r2.height)
+        let minArea = min(a1, a2)
+
+        guard minArea > 0 else { return 0.0 }
+        return max(0.0, min(1.0, intersectionArea / minArea))
+    }
+
+    /// Performs Non-Maximum Suppression (NMS) with dual-criteria filtering:
+    /// 1. Standard IoU threshold (default 0.45) for partial spatial overlap.
+    /// 2. IoMin containment threshold (default 0.75) to eliminate duplicate enclosing/container boxes without removing legitimate nearby dishes.
     public static func nonMaximumSuppression(
         regions: [DetectedFoodRegion],
-        iouThreshold: Double = 0.45
+        iouThreshold: Double = 0.45,
+        ioMinThreshold: Double = 0.75
     ) -> [DetectedFoodRegion] {
         guard regions.count > 1 else { return regions }
 
@@ -103,7 +127,8 @@ public enum BoundingBoxUtils {
             var shouldKeep = true
             for accepted in kept {
                 let iou = intersectionOverUnion(box1: candidate.boundingBox, box2: accepted.boundingBox)
-                if iou >= iouThreshold {
+                let ioMin = intersectionOverMinArea(box1: candidate.boundingBox, box2: accepted.boundingBox)
+                if iou >= iouThreshold || ioMin >= ioMinThreshold {
                     shouldKeep = false
                     break
                 }
