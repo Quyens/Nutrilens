@@ -424,40 +424,6 @@ public final class LogMealViewModel: ObservableObject {
         errorMessage = nil
     }
 
-    public func addFoodItem(_ food: FoodItem, grams: Double? = nil) {
-        hapticFeedbackService.impact(.medium)
-        let portion = grams ?? food.servingSizeGrams
-        let scaled = food.scaled(to: portion)
-        let item = StagedMealItem(
-            name: food.vietnameseName,
-            vietnameseName: food.vietnameseName,
-            sourceDishSlug: nil,
-            portionGrams: portion,
-            servingUnit: "g",
-            calories: scaled.calories,
-            proteinGrams: scaled.proteinGrams,
-            carbGrams: scaled.carbGrams,
-            fatGrams: scaled.fatGrams,
-            fiberGrams: scaled.fiberGrams,
-            isCustom: false,
-            standardServingGrams: food.servingSizeGrams,
-            standardCalories: food.calories,
-            standardProtein: food.proteinGrams,
-            standardCarbs: food.carbGrams,
-            standardFat: food.fatGrams,
-            standardFiber: food.fiberGrams
-        )
-        stagedItems.append(item)
-        errorMessage = nil
-    }
-
-    public func stageMultipleFoods(_ items: [(food: FoodItem, grams: Double)]) {
-        hapticFeedbackService.impact(.medium)
-        for entry in items {
-            addFoodItem(entry.food, grams: entry.grams)
-        }
-    }
-
     public func addCustomItem() {
         let trimmedName = customName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else {

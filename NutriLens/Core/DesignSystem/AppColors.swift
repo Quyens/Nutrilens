@@ -24,7 +24,6 @@ public enum AppColors {
     public static let carbOrange = carbsOrange
     public static let fatCoral = Color(hex: "E97970")
     public static let fatRed = fatCoral
-    public static let fatPink = fatCoral
     public static let textPrimaryDark = Color(hex: "233B2D")
     public static let textSecondaryMuted = Color(hex: "819187")
     public static let borderGreenLight = Color(hex: "E8EEE7")

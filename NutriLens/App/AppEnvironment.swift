@@ -230,7 +230,7 @@ public final class AppEnvironment: ObservableObject {
         )
     }
 
-    /// Factory method to build FoodRecognitionViewModel with full Multi-Food capability
+    /// Factory method to build FoodRecognitionViewModel
     public func makeFoodRecognitionViewModel() -> FoodRecognitionViewModel {
         FoodRecognitionViewModel(
             recognizeFoodUseCase: recognizeFoodUseCase,
@@ -244,6 +244,7 @@ public final class AppEnvironment: ObservableObject {
         let mealRepo = MealRepository()
         let userRepo = UserRepository()
         let foodRepo = FoodRecognitionRepository()
+        let multiFoodRepo = MultiFoodRecognitionRepository()
         let favoritesRepo = FoodFavoritesRepository()
         let authRepo = AuthenticationRepository()
         let hydrationRepo = HydrationRepository()
@@ -252,7 +253,6 @@ public final class AppEnvironment: ObservableObject {
         let mealPlanRepo = MealPlanRepository()
         let dietaryRepo = UserDietaryProfileRepository()
         let packagedFoodRepo = PackagedFoodRepository()
-        let multiFoodRepo = MultiFoodRecognitionRepository()
 
         return AppEnvironment(
             mealRepository: mealRepo,
@@ -276,6 +276,7 @@ public final class AppEnvironment: ObservableObject {
         let mealRepo = MockMealRepository()
         let userRepo = MockUserRepository()
         let foodRepo = MockFoodRecognitionRepository()
+        let multiFoodRepo = MockMultiFoodRecognitionRepository()
         let favoritesRepo = MockFoodFavoritesRepository(
             favoriteIds: ["dish_pho", "dish_banh_mi"],
             recentlyViewedIds: ["dish_com_tam", "dish_bun_cha"]
@@ -292,7 +293,6 @@ public final class AppEnvironment: ObservableObject {
         let mealPlanRepo = MockMealPlanRepository()
         let dietaryRepo = MockUserDietaryProfileRepository()
         let packagedFoodRepo = MockPackagedFoodRepository()
-        let multiFoodRepo = MockMultiFoodRecognitionRepository()
 
         return AppEnvironment(
             mealRepository: mealRepo,

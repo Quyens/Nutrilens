@@ -28,7 +28,6 @@ public enum BoundingBoxUtils {
 
     /// Converts normalized SwiftUI/UIKit coordinates (origin top-left, y-down) to normalized Vision coordinates (origin bottom-left, y-up).
     public static func normalizedSwiftUIToVision(box: BoundingBox) -> BoundingBox {
-        // Flipping vertically is an involutory transformation
         visionToNormalizedSwiftUI(box: box)
     }
 
@@ -93,11 +92,10 @@ public enum BoundingBoxUtils {
     /// Performs Non-Maximum Suppression (NMS) to eliminate duplicate/redundant overlapping region detections.
     public static func nonMaximumSuppression(
         regions: [DetectedFoodRegion],
-        iouThreshold: Double = 0.50
+        iouThreshold: Double = 0.45
     ) -> [DetectedFoodRegion] {
         guard regions.count > 1 else { return regions }
 
-        // Sort descending by confidence score
         let sorted = regions.sorted { $0.confidence > $1.confidence }
         var kept: [DetectedFoodRegion] = []
 
@@ -121,28 +119,24 @@ public enum BoundingBoxUtils {
     // MARK: - Safe Image Sub-Region Cropping
 
     #if canImport(UIKit)
-    /// Normalizes image orientation to .up so CoreGraphics pixel coordinates strictly match UIKit / SwiftUI view coordinates.
-    public static func normalizeOrientation(image: UIImage) -> UIImage {
-        if image.imageOrientation == .up { return image }
-        UIGraphicsBeginImageContextWithOptions(image.size, false, image.scale)
-        image.draw(in: CGRect(origin: .zero, size: image.size))
-        let normalized = UIGraphicsGetImageFromCurrentImageContext()
-        UIGraphicsEndImageContext()
-        return normalized ?? image
-    }
-
     /// Safely crops a normalized sub-region (in normalized SwiftUI coordinates: top-left origin) from a UIImage.
-    public static func cropImage(from uiImage: UIImage, normalizedBox: BoundingBox, paddingRatio: CGFloat = 0.04) -> UIImage? {
-        let normalizedImage = normalizeOrientation(image: uiImage)
-        guard let cgImage = normalizedImage.cgImage else { return nil }
+    public static func cropImage(from uiImage: UIImage, normalizedBox: BoundingBox, paddingRatio: CGFloat = 0.08) -> UIImage? {
+        guard let cgImage = uiImage.cgImage else { return nil }
+        guard let croppedCG = cropCGImage(from: cgImage, normalizedBox: normalizedBox, paddingRatio: paddingRatio) else {
+            return nil
+        }
+        return UIImage(cgImage: croppedCG, scale: uiImage.scale, orientation: uiImage.imageOrientation)
+    }
+    #endif
 
+    /// Safely crops a normalized sub-region (in normalized SwiftUI coordinates: top-left origin) from a CGImage.
+    public static func cropCGImage(from cgImage: CGImage, normalizedBox: BoundingBox, paddingRatio: CGFloat = 0.08) -> CGImage? {
         let imgW = CGFloat(cgImage.width)
         let imgH = CGFloat(cgImage.height)
         guard imgW > 0, imgH > 0 else { return nil }
 
         let clamped = clampNormalizedBox(normalizedBox)
 
-        // Add contextual margin/padding so food boundaries are not abruptly truncated
         let padX = clamped.width * Double(paddingRatio)
         let padY = clamped.height * Double(paddingRatio)
 
@@ -159,9 +153,6 @@ public enum BoundingBoxUtils {
         ).integral
 
         guard cropRect.width > 5, cropRect.height > 5 else { return nil }
-
-        guard let croppedCg = cgImage.cropping(to: cropRect) else { return nil }
-        return UIImage(cgImage: croppedCg, scale: normalizedImage.scale, orientation: .up)
+        return cgImage.cropping(to: cropRect)
     }
-    #endif
 }

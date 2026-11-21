@@ -69,6 +69,8 @@
 			<array>
 				<string>347C37812FDEA25122E52895</string>
 				<string>676DFFFCFE21FEE6ADFED809</string>
+				<string>BAC0D04244C968A6F4FA3892</string>
+				<string>8F9E39F6973DC47A59B0B17A</string>
 			</array>
 			<key>isa</key>
 			<string>PBXResourcesBuildPhase</string>
@@ -565,6 +567,17 @@
 			<string>C60B5D0883404AAD877A004A</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
+		</dict>
+		<key>188C006D4B22C562FE60A639</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>NutriLens/AI/Prediction/CoreMLMultiFoodPipeline.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
 		</dict>
 		<key>18AAE86361D1810A96904CD9</key>
 		<dict>
@@ -1072,6 +1085,17 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>362E9AA84A42E78D986110F1</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>wrapper.mlmodelc</string>
+			<key>path</key>
+			<string>NutriLens/AI/Models/FoodDetector.mlmodelc</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>36616C13E05E27EF41E233E1</key>
 		<dict>
 			<key>fileRef</key>
@@ -1138,6 +1162,17 @@
 			<string>sourcecode.swift</string>
 			<key>path</key>
 			<string>NutriLens/Domain/RepositoryInterfaces/UserRepositoryProtocol.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>3896070BCAB3AA212C3D548F</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>archive.bin</string>
+			<key>path</key>
+			<string>NutriLens/AI/Models/anchors_3234.bin</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
@@ -1345,6 +1380,13 @@
 			<string>NutriLensTests/UnitTests/CustomFoodsAndRecipesTests.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
+		</dict>
+		<key>45F2198B1840817A50B4FA88</key>
+		<dict>
+			<key>fileRef</key>
+			<string>188C006D4B22C562FE60A639</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
 		</dict>
 		<key>462510408120DF059335A60E</key>
 		<dict>
@@ -3211,6 +3253,7 @@
 				<string>B4DFD55A4E6CE92C244B183E</string>
 				<string>0BAEDE9950082E7B102D07E6</string>
 				<string>3A2B1DD7AF835270D89BF11D</string>
+				<string>45F2198B1840817A50B4FA88</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -3249,6 +3292,13 @@
 		<dict>
 			<key>fileRef</key>
 			<string>BD513E732A7E54A9C803E250</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>8F9E39F6973DC47A59B0B17A</key>
+		<dict>
+			<key>fileRef</key>
+			<string>3896070BCAB3AA212C3D548F</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>
@@ -4016,6 +4066,13 @@
 			<string>NutriLens/Domain/UseCases/DeleteAccountUseCase.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
+		</dict>
+		<key>BAC0D04244C968A6F4FA3892</key>
+		<dict>
+			<key>fileRef</key>
+			<string>362E9AA84A42E78D986110F1</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
 		</dict>
 		<key>BAD7907A10466B13303F73F2</key>
 		<dict>

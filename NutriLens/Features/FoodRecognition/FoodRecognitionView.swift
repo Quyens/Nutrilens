@@ -175,6 +175,27 @@ public struct FoodRecognitionView: View {
             .background(.ultraThinMaterial)
             .clipShape(Capsule())
 
+            // Multi-Food Mode Toggle Button
+            Button {
+                viewModel.isMultiFoodMode.toggle()
+                #if canImport(UIKit)
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                #endif
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: viewModel.isMultiFoodMode ? "square.grid.2x2.fill" : "square.fill")
+                        .font(.system(size: 10, weight: .bold))
+                    Text(viewModel.isMultiFoodMode ? "ĐA MÓN" : "ĐƠN MÓN")
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                }
+                .foregroundColor(viewModel.isMultiFoodMode ? AppColors.accentSage : .white)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.ultraThinMaterial)
+                .clipShape(Capsule())
+            }
+            .accessibilityLabel("Chuyển đổi chế độ nhận diện đa món")
+
             Spacer()
 
             // Barcode Scanner shortcut
@@ -522,6 +543,107 @@ public struct FoodRecognitionView: View {
     // MARK: - 3. RECOGNITION RESULT VIEW
 
     private var recognitionResultView: some View {
+        Group {
+            if viewModel.isMultiFoodResult && !viewModel.detectedRegions.isEmpty {
+                multiFoodResultView
+            } else {
+                singleFoodRecognitionResultView
+            }
+        }
+    }
+
+    private var multiFoodResultView: some View {
+        VStack(spacing: 0) {
+            // Header with Back button & dish count
+            HStack {
+                Button {
+                    viewModel.retake()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Chụp lại")
+                    }
+                    .font(AppTypography.captionBold)
+                    .foregroundColor(AppColors.accentSage)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.white.opacity(0.12))
+                    .clipShape(Capsule())
+                }
+
+                Spacer()
+
+                Text("Nhận diện \(viewModel.detectedRegions.count) món ăn (AI)")
+                    .font(AppTypography.subheadlineBold)
+                    .foregroundColor(.white)
+
+                Spacer()
+
+                Color.clear.frame(width: 70, height: 32)
+            }
+            .padding(.horizontal, AppSpacing.screenHorizontal)
+            .padding(.top, 54)
+            .padding(.bottom, 8)
+
+            // Image with interactive bounding box overlay
+            if let image = viewModel.capturedImage {
+                ZStack {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxHeight: 240)
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
+
+                    MultiFoodBoundingBoxOverlayView(
+                        regions: viewModel.detectedRegions,
+                        selectedRegionId: viewModel.selectedRegionId,
+                        onSelectRegion: { id in
+                            viewModel.selectRegion(id: id)
+                        },
+                        onDeleteRegion: { id in
+                            viewModel.deleteRegion(id: id)
+                        },
+                        onAddRegion: { box in
+                            viewModel.addManualRegion(box: box)
+                        }
+                    )
+                    .frame(maxHeight: 240)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
+                }
+                .padding(.horizontal, AppSpacing.screenHorizontal)
+            }
+
+            // Multi-Food Review Sheet (Portions, Editing, Save)
+            MultiFoodReviewSheet(
+                regions: $viewModel.detectedRegions,
+                selectedRegionId: $viewModel.selectedRegionId,
+                onAddManualRegion: {
+                    viewModel.addManualRegion(box: BoundingBox(x: 0.2, y: 0.2, width: 0.6, height: 0.6))
+                },
+                onStageAllItems: {
+                    Task {
+                        _ = try? await viewModel.confirmAndSaveMultiFood()
+                    }
+                },
+                onSaveDirectly: {
+                    Task {
+                        if let record = try? await viewModel.confirmAndSaveMultiFood() {
+                            onMealSaved?(record)
+                        }
+                    }
+                },
+                onRetake: {
+                    viewModel.retake()
+                },
+                onEditDish: { region in
+                    viewModel.regionBeingEdited = region
+                    viewModel.isPresentingDishPicker = true
+                }
+            )
+        }
+    }
+
+    private var singleFoodRecognitionResultView: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: AppSpacing.md) {
                 // Top header with Back / Retake button
@@ -554,60 +676,6 @@ public struct FoodRecognitionView: View {
                 }
                 .padding(.top, 54)
 
-                // Mode Selector: Single Dish vs Multi-Dish
-                HStack(spacing: 8) {
-                    Button {
-                        viewModel.isMultiFoodMode = false
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "fork.knife")
-                            Text("Đơn món")
-                        }
-                        .font(AppTypography.captionBold)
-                        .foregroundColor(!viewModel.isMultiFoodMode ? .white : Color.white.opacity(0.6))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(!viewModel.isMultiFoodMode ? AppColors.primaryGreen : Color.white.opacity(0.12))
-                        .clipShape(Capsule())
-                    }
-
-                    Button {
-                        viewModel.isMultiFoodMode = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "square.grid.2x2")
-                            Text("Nhiều món (\(viewModel.detectedRegions.count))")
-                        }
-                        .font(AppTypography.captionBold)
-                        .foregroundColor(viewModel.isMultiFoodMode ? .white : Color.white.opacity(0.6))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(viewModel.isMultiFoodMode ? AppColors.primaryGreen : Color.white.opacity(0.12))
-                        .clipShape(Capsule())
-                    }
-
-                    Spacer()
-
-                    if viewModel.isMultiFoodMode {
-                        Button {
-                            viewModel.addManualRegion(
-                                box: BoundingBox(x: 0.20, y: 0.20, width: 0.60, height: 0.40)
-                            )
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: "plus.rectangle")
-                                Text("Vẽ vùng")
-                            }
-                            .font(AppTypography.captionBold)
-                            .foregroundColor(AppColors.accentSage)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Color.white.opacity(0.12))
-                            .clipShape(Capsule())
-                        }
-                    }
-                }
-
                 // 1. Food Image Presentation Hero Card
                 ZStack(alignment: .bottomLeading) {
                     if let image = viewModel.capturedImage {
@@ -615,7 +683,7 @@ public struct FoodRecognitionView: View {
                             .resizable()
                             .scaledToFill()
                             .frame(maxWidth: .infinity)
-                            .frame(height: 240)
+                            .frame(height: 230)
                             .clipped()
                             .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
                     } else {
@@ -626,7 +694,7 @@ public struct FoodRecognitionView: View {
                             endPoint: .bottomTrailing
                         )
                         .frame(maxWidth: .infinity)
-                        .frame(height: 240)
+                        .frame(height: 230)
                         .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
                         .overlay(
                             Image(systemName: "fork.knife")
@@ -635,377 +703,152 @@ public struct FoodRecognitionView: View {
                         )
                     }
 
-                    // Interactive Bounding Box Overlay for Multi-Food
-                    if viewModel.isMultiFoodMode && !viewModel.detectedRegions.isEmpty {
-                        MultiFoodBoundingBoxOverlayView(
-                            regions: viewModel.detectedRegions,
-                            selectedRegionId: viewModel.selectedRegionId,
-                            onSelectRegion: { id in
-                                viewModel.selectRegion(id: id)
-                            },
-                            onDeleteRegion: { id in
-                                viewModel.removeRegion(id: id)
-                            },
-                            onAddRegion: { box in
-                                viewModel.addManualRegion(box: box)
-                            }
-                        )
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 240)
-                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
-                    } else {
-                        // Gradient shade for readability
-                        LinearGradient(
-                            colors: [Color.clear, Color.black.opacity(0.8)],
-                            startPoint: .center,
-                            endPoint: .bottom
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
+                    // Gradient shade for readability
+                    LinearGradient(
+                        colors: [Color.clear, Color.black.opacity(0.8)],
+                        startPoint: .center,
+                        endPoint: .bottom
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
 
-                        // Floating Dish Name & Badge
-                        VStack(alignment: .leading, spacing: 4) {
-                            if let dish = viewModel.activeFoodItem {
-                                Text(dish.vietnameseName)
-                                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                                    .foregroundColor(.white)
-                                    .shadow(color: Color.black.opacity(0.6), radius: 4, x: 0, y: 2)
+                    // Floating Dish Name & Badge
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let dish = viewModel.activeFoodItem {
+                            Text(dish.vietnameseName)
+                                .font(.system(size: 22, weight: .bold, design: .rounded))
+                                .foregroundColor(.white)
+                                .shadow(color: Color.black.opacity(0.6), radius: 4, x: 0, y: 2)
 
-                                Text(dish.name)
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundColor(Color.white.opacity(0.85))
-                            }
+                            Text(dish.name)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Color.white.opacity(0.85))
                         }
-                        .padding(AppSpacing.md)
                     }
+                    .padding(AppSpacing.md)
                 }
                 .overlay(
                     RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous)
                         .stroke(Color.white.opacity(0.15), lineWidth: 1)
                 )
 
-                // 2. Section Details (Multi-Food vs Single-Food)
-                if viewModel.isMultiFoodMode && !viewModel.detectedRegions.isEmpty {
-                    multiFoodDetailedSection
-                } else {
-                    singleFoodDetailedSection
-                }
-            }
-            .padding(.horizontal, AppSpacing.screenHorizontal)
-        }
-    }
+                // 2. AI Confidence Indicator Card
+                if let dish = viewModel.activeFoodItem {
+                    CardView(padding: AppSpacing.sm, cornerRadius: AppRadius.card) {
+                        VStack(spacing: 8) {
+                            HStack(spacing: AppSpacing.sm) {
+                                AIConfidenceIndicator(confidence: dish.confidence)
 
-    // MARK: - Multi-Food Detailed Section
-
-    private var multiFoodDetailedSection: some View {
-        VStack(spacing: AppSpacing.md) {
-            // Aggregated Nutrients Card
-            VStack(spacing: 8) {
-                HStack {
-                    Text("Tổng dinh dưỡng (\(viewModel.detectedRegions.count) món)")
-                        .font(AppTypography.captionBold)
-                        .foregroundColor(Color.white.opacity(0.8))
-                    Spacer()
-                    Text(viewModel.activeEngineDescription)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(AppColors.accentSage)
-                }
-
-                let totalCal = viewModel.detectedRegions.reduce(0.0) { $0 + $1.scaledNutrition.calories }
-                let totalPro = viewModel.detectedRegions.reduce(0.0) { $0 + $1.scaledNutrition.proteinGrams }
-                let totalCarb = viewModel.detectedRegions.reduce(0.0) { $0 + $1.scaledNutrition.carbGrams }
-                let totalFat = viewModel.detectedRegions.reduce(0.0) { $0 + $1.scaledNutrition.fatGrams }
-
-                HStack(spacing: 8) {
-                    macroSummaryPill(title: "Calo", value: "\(Int(totalCal)) kcal", color: AppColors.calorieGold)
-                    macroSummaryPill(title: "Đạm", value: "\(Int(totalPro))g", color: AppColors.proteinBlue)
-                    macroSummaryPill(title: "Carb", value: "\(Int(totalCarb))g", color: AppColors.carbAmber)
-                    macroSummaryPill(title: "Béo", value: "\(Int(totalFat))g", color: AppColors.fatPink)
-                }
-            }
-            .padding(AppSpacing.sm)
-            .background(Color.white.opacity(0.08))
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-
-            // Detected Food Region Cards
-            VStack(spacing: AppSpacing.sm) {
-                ForEach($viewModel.detectedRegions) { $region in
-                    let isSel = region.id == viewModel.selectedRegionId
-                    let dish = region.primaryCandidate
-                    let scaled = region.scaledNutrition
-
-                    VStack(spacing: 8) {
-                        HStack(spacing: 8) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 6) {
-                                    Text(dish.vietnameseName)
-                                        .font(AppTypography.headline)
-                                        .foregroundColor(.white)
-
-                                    Text("\(Int(region.confidence * 100))%")
-                                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                                        .foregroundColor(AppColors.accentSage)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(AppColors.primaryGreen.opacity(0.3))
-                                        .clipShape(Capsule())
-                                }
-
-                                Text(dish.name)
-                                    .font(AppTypography.caption)
-                                    .foregroundColor(Color.white.opacity(0.6))
-                            }
-
-                            Spacer()
-
-                            Button {
-                                viewModel.removeRegion(id: region.id)
-                            } label: {
-                                Image(systemName: "trash")
-                                    .font(.system(size: 13))
-                                    .foregroundColor(Color.white.opacity(0.6))
-                                    .padding(6)
-                            }
-                            .accessibilityLabel("Xóa món \(dish.vietnameseName)")
-                        }
-
-                        // Portion Slider
-                        VStack(spacing: 2) {
-                            HStack {
-                                Text("Khẩu phần:")
-                                    .font(AppTypography.caption)
-                                    .foregroundColor(Color.white.opacity(0.7))
                                 Spacer()
-                                Text("\(Int(region.servingSizeGrams))g")
-                                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                                    .foregroundColor(AppColors.accentSage)
+
+                                Button {
+                                    viewModel.isPresentingDishPicker = true
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "pencil")
+                                            .font(.system(size: 11, weight: .semibold))
+                                        Text("Đổi món khác")
+                                            .font(AppTypography.captionBold)
+                                    }
+                                    .foregroundColor(AppColors.forestGreen)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(AppColors.accentSage.opacity(0.2))
+                                    .clipShape(Capsule())
+                                }
                             }
 
-                            Slider(
-                                value: Binding(
-                                    get: { region.servingSizeGrams },
-                                    set: { newGrams in
-                                        viewModel.updateRegionPortion(id: region.id, grams: newGrams)
-                                    }
-                                ),
-                                in: 50...800,
-                                step: 10
-                            )
-                            .tint(AppColors.accentSage)
-                        }
+                            Divider()
 
-                        // Scaled Nutrition
-                        HStack(spacing: 12) {
-                            Label("\(Int(scaled.calories)) kcal", systemImage: "flame.fill")
-                                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .foregroundColor(AppColors.calorieGold)
-
-                            Label("Đ: \(Int(scaled.proteinGrams))g", systemImage: "bolt.fill")
-                                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .foregroundColor(AppColors.proteinBlue)
-
-                            Label("C: \(Int(scaled.carbGrams))g", systemImage: "leaf.fill")
-                                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .foregroundColor(AppColors.carbAmber)
-
-                            Label("B: \(Int(scaled.fatGrams))g", systemImage: "drop.fill")
-                                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .foregroundColor(AppColors.fatPink)
-
-                            Spacer()
-                        }
-
-                        // Alternative Candidates
-                        if !region.alternativeCandidates.isEmpty {
-                            HStack(spacing: 6) {
-                                Text("Đổi món:")
+                            // Provenance disclosure
+                            HStack {
+                                Text("Nguồn mô hình:")
                                     .font(.system(size: 11, weight: .medium))
-                                    .foregroundColor(Color.white.opacity(0.6))
+                                    .foregroundColor(AppColors.textSecondary)
+                                Spacer()
+                                Text(viewModel.activeEngineDescription)
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundColor(viewModel.isUsingFallbackEngine ? AppColors.carbAmber : AppColors.primaryGreen)
+                            }
+                        }
+                    }
 
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 6) {
-                                        ForEach(region.alternativeCandidates) { alt in
-                                            Button {
-                                                viewModel.swapRegionCandidate(id: region.id, newCandidate: alt)
-                                            } label: {
-                                                Text(alt.vietnameseName)
-                                                    .font(.system(size: 11, weight: .medium))
-                                                    .foregroundColor(AppColors.accentSage)
-                                                    .padding(.horizontal, 8)
-                                                    .padding(.vertical, 3)
-                                                    .background(Color.white.opacity(0.1))
-                                                    .clipShape(Capsule())
+                    // Research-calibrated OOD warning (< 0.70)
+                    if dish.confidence < 0.70 {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(AppColors.carbAmber)
+                            Text("Độ tin cậy \(Int(dish.confidence * 100))% dưới ngưỡng chuẩn 70%. Vui lòng kiểm tra lại góc chụp hoặc chọn món từ gợi ý.")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundColor(AppColors.textPrimary)
+                        }
+                        .padding(AppSpacing.sm)
+                        .background(AppColors.carbAmber.opacity(0.15))
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
+                    }
+                }
+
+                // 3. Alternative Predictions (Top-2 & Top-3 Candidates)
+                if !viewModel.alternativeCandidates.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Gợi ý tương tự khác:")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(Color.white.opacity(0.85))
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(viewModel.alternativeCandidates) { candidate in
+                                    Button {
+                                        viewModel.selectAlternativeCandidate(candidate)
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "arrow.triangle.swap")
+                                                .font(.system(size: 10))
+                                                .foregroundColor(AppColors.accentSage)
+
+                                            VStack(alignment: .leading, spacing: 1) {
+                                                Text(candidate.item.vietnameseName)
+                                                    .font(.system(size: 12, weight: .bold))
+                                                    .foregroundColor(AppColors.textPrimary)
+
+                                                Text("\(Int(candidate.item.confidence * 100))% phù hợp")
+                                                    .font(.system(size: 10, weight: .medium))
+                                                    .foregroundColor(AppColors.textSecondary)
                                             }
                                         }
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .background(Color.white)
+                                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
+                                        .shadow(color: Color.black.opacity(0.06), radius: 4, x: 0, y: 2)
                                     }
+                                    .buttonStyle(.plain)
                                 }
                             }
                         }
                     }
-                    .padding(AppSpacing.sm)
-                    .background(isSel ? AppColors.primaryGreen.opacity(0.2) : Color.white.opacity(0.05))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                            .stroke(isSel ? AppColors.accentSage : Color.white.opacity(0.12), lineWidth: isSel ? 2 : 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                    .onTapGesture {
-                        viewModel.selectRegion(id: region.id)
+                }
+
+                // 4. Action Buttons Dock
+                VStack(spacing: AppSpacing.sm) {
+                    PrimaryButton("Tiếp tục: Xem & Chỉnh Dinh Dưỡng", icon: "arrow.right.circle.fill") {
+                        viewModel.proceedToNutritionReview()
+                    }
+
+                    SecondaryButton("Chụp lại ảnh khác", icon: "camera.viewfinder") {
+                        viewModel.retake()
                     }
                 }
+                .padding(.top, AppSpacing.sm)
+
+                // Mandatory Transparent AI Disclaimer per GEMINI.md
+                Text("Độ tin cậy AI phản ánh kết quả phân loại hình ảnh on-device. Giá trị dinh dưỡng sẽ được chuẩn hóa theo khẩu phần tại bước tiếp theo.")
+                    .font(.system(size: 11, weight: .regular))
+                    .foregroundColor(Color.white.opacity(0.55))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, AppSpacing.md)
+                    .padding(.bottom, 130)
             }
-
-            // Actions Dock
-            VStack(spacing: AppSpacing.sm) {
-                PrimaryButton("Lưu nhật ký (\(viewModel.detectedRegions.count) món)", icon: "checkmark.circle.fill") {
-                    Task {
-                        try? await viewModel.confirmAndSave()
-                    }
-                }
-
-                SecondaryButton("Chụp lại ảnh khác", icon: "camera.viewfinder") {
-                    viewModel.retake()
-                }
-            }
-            .padding(.top, AppSpacing.sm)
-            .padding(.bottom, 130)
-        }
-    }
-
-    private func macroSummaryPill(title: String, value: String, color: Color) -> some View {
-        VStack(spacing: 2) {
-            Text(title)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundColor(Color.white.opacity(0.6))
-            Text(value)
-                .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundColor(color)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
-        .background(Color.black.opacity(0.25))
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-    }
-
-    // MARK: - Single-Food Detailed Section
-
-    private var singleFoodDetailedSection: some View {
-        VStack(spacing: AppSpacing.md) {
-            // 2. AI Confidence Indicator Card
-            if let dish = viewModel.activeFoodItem {
-                CardView(padding: AppSpacing.sm, cornerRadius: AppRadius.card) {
-                    VStack(spacing: 8) {
-                        HStack(spacing: AppSpacing.sm) {
-                            AIConfidenceIndicator(confidence: dish.confidence)
-
-                            Spacer()
-
-                            Button {
-                                viewModel.isPresentingDishPicker = true
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "pencil")
-                                        .font(.system(size: 11, weight: .semibold))
-                                    Text("Đổi món khác")
-                                        .font(AppTypography.captionBold)
-                                }
-                                .foregroundColor(AppColors.forestGreen)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(AppColors.accentSage.opacity(0.2))
-                                .clipShape(Capsule())
-                            }
-                        }
-
-                        Divider()
-
-                        // Provenance disclosure
-                        HStack {
-                            Text("Nguồn mô hình:")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundColor(AppColors.textSecondary)
-                            Spacer()
-                            Text(viewModel.activeEngineDescription)
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundColor(viewModel.isUsingFallbackEngine ? AppColors.carbAmber : AppColors.primaryGreen)
-                        }
-                    }
-                }
-
-                // Research-calibrated OOD warning (< 0.70)
-                if dish.confidence < 0.70 {
-                    HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(AppColors.carbAmber)
-                        Text("Độ tin cậy \(Int(dish.confidence * 100))% dưới ngưỡng chuẩn 70%. Vui lòng kiểm tra lại góc chụp hoặc chọn món từ gợi ý.")
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundColor(AppColors.textPrimary)
-                    }
-                    .padding(AppSpacing.sm)
-                    .background(AppColors.carbAmber.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
-                }
-            }
-
-            // 3. Alternative Predictions (Top-2 & Top-3 Candidates)
-            if !viewModel.alternativeCandidates.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Gợi ý tương tự khác:")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(Color.white.opacity(0.85))
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(viewModel.alternativeCandidates) { candidate in
-                                Button {
-                                    viewModel.selectAlternativeCandidate(candidate)
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "arrow.triangle.swap")
-                                            .font(.system(size: 10))
-                                            .foregroundColor(AppColors.accentSage)
-
-                                        VStack(alignment: .leading, spacing: 1) {
-                                            Text(candidate.item.vietnameseName)
-                                                .font(.system(size: 12, weight: .bold))
-                                                .foregroundColor(AppColors.textPrimary)
-
-                                            Text("\(Int(candidate.item.confidence * 100))% phù hợp")
-                                                .font(.system(size: 10, weight: .medium))
-                                                .foregroundColor(AppColors.textSecondary)
-                                        }
-                                    }
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(Color.white)
-                                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
-                                    .shadow(color: Color.black.opacity(0.06), radius: 4, x: 0, y: 2)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. Action Buttons Dock
-            VStack(spacing: AppSpacing.sm) {
-                PrimaryButton("Tiếp tục: Xem & Chỉnh Dinh Dưỡng", icon: "arrow.right.circle.fill") {
-                    viewModel.proceedToNutritionReview()
-                }
-
-                SecondaryButton("Chụp lại ảnh khác", icon: "camera.viewfinder") {
-                    viewModel.retake()
-                }
-            }
-            .padding(.top, AppSpacing.sm)
-
-            // Mandatory Transparent AI Disclaimer per GEMINI.md
-            Text("Độ tin cậy AI phản ánh kết quả phân loại hình ảnh on-device. Giá trị dinh dưỡng sẽ được chuẩn hóa theo khẩu phần tại bước tiếp theo.")
-                .font(.system(size: 11, weight: .regular))
-                .foregroundColor(Color.white.opacity(0.55))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, AppSpacing.md)
-                .padding(.bottom, 130)
+            .padding(.horizontal, AppSpacing.screenHorizontal)
         }
     }
 

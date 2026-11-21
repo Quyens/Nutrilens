@@ -20,10 +20,13 @@ public enum RegionVerificationStatus: String, Codable, Sendable, CaseIterable {
 /// A discrete detected food region with localized bounding box, candidate predictions, and editable serving.
 public struct DetectedFoodRegion: Identifiable, Equatable, Hashable, Sendable {
     public let id: UUID
-    public var boundingBox: BoundingBox // Normalized coordinates [0.0 ... 1.0]
+    public var boundingBox: BoundingBox // Normalized coordinates [0.0 ... 1.0] (SwiftUI top-left origin)
     public var primaryCandidate: FoodItem
     public var alternativeCandidates: [FoodItem]
     public var confidence: Double
+    public var detectionConfidence: Double
+    public var classificationConfidence: Double
+    public var isLowConfidenceWarning: Bool
     public var verificationStatus: RegionVerificationStatus
     public var servingSizeGrams: Double
     public var isSelected: Bool
@@ -34,7 +37,10 @@ public struct DetectedFoodRegion: Identifiable, Equatable, Hashable, Sendable {
         boundingBox: BoundingBox,
         primaryCandidate: FoodItem,
         alternativeCandidates: [FoodItem] = [],
-        confidence: Double,
+        confidence: Double? = nil,
+        detectionConfidence: Double = 0.50,
+        classificationConfidence: Double = 0.90,
+        isLowConfidenceWarning: Bool = false,
         verificationStatus: RegionVerificationStatus = .predicted,
         servingSizeGrams: Double? = nil,
         isSelected: Bool = false,
@@ -44,7 +50,10 @@ public struct DetectedFoodRegion: Identifiable, Equatable, Hashable, Sendable {
         self.boundingBox = boundingBox
         self.primaryCandidate = primaryCandidate
         self.alternativeCandidates = alternativeCandidates
-        self.confidence = confidence
+        self.detectionConfidence = detectionConfidence
+        self.classificationConfidence = classificationConfidence
+        self.confidence = confidence ?? (Double(detectionConfidence) * 0.4 + Double(classificationConfidence) * 0.6)
+        self.isLowConfidenceWarning = isLowConfidenceWarning || classificationConfidence < 0.70
         self.verificationStatus = verificationStatus
         self.servingSizeGrams = servingSizeGrams ?? primaryCandidate.servingSizeGrams
         self.isSelected = isSelected
@@ -63,6 +72,7 @@ public struct DetectedFoodRegion: Identifiable, Equatable, Hashable, Sendable {
         copy.catalogMatchedId = newCandidate.vietnameseName
         copy.verificationStatus = .userEdited
         copy.servingSizeGrams = newCandidate.servingSizeGrams
+        copy.isLowConfidenceWarning = false
         return copy
     }
 
@@ -90,8 +100,8 @@ public struct MultiFoodRecognitionResult: Equatable, Sendable {
         regions: [DetectedFoodRegion],
         originalImageSize: CGSize,
         inferenceDurationSeconds: TimeInterval,
-        detectionEngine: String = "Apple Vision Object Saliency",
-        classificationEngine: String = "NutriLens EfficientNet-B0 (Float16)",
+        detectionEngine: String = "NutriLens SSDLite320-MobileNetV3 (Core ML)",
+        classificationEngine: String = "NutriLens EfficientNet-B0 (Core ML)",
         isOutOfDistribution: Bool = false
     ) {
         self.regions = regions
@@ -122,4 +132,3 @@ public struct MultiFoodRecognitionResult: Equatable, Sendable {
         regions.reduce(0.0) { $0 + $1.servingSizeGrams }
     }
 }
-

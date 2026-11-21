@@ -1,0 +1,158 @@
+{
+  "sample_01_chao_long_multi_dish.jpg": {
+    "status": "SUCCESS",
+    "num_detected_foods": 3,
+    "detected_items": [
+      {
+        "vietnamese_name": "Cháo lòng",
+        "canonical_slug": "chao_long",
+        "box_xyxy": [
+          74.5,
+          318.7,
+          399.0,
+          610.2
+        ],
+        "box_normalized_ymin_xmin_ymax_xmax": [
+          0.498,
+          0.1164,
+          0.9535,
+          0.6235
+        ],
+        "detector_confidence": 0.5571,
+        "classifier_confidence": 0.9549,
+        "is_ood": false
+      },
+      {
+        "vietnamese_name": "Cháo lòng",
+        "canonical_slug": "chao_long",
+        "box_xyxy": [
+          393.9,
+          109.4,
+          594.2,
+          268.7
+        ],
+        "box_normalized_ymin_xmin_ymax_xmax": [
+          0.1709,
+          0.6155,
+          0.4199,
+          0.9285
+        ],
+        "detector_confidence": 0.5198,
+        "classifier_confidence": 0.9786,
+        "is_ood": false
+      },
+      {
+        "vietnamese_name": "Cháo lòng",
+        "canonical_slug": "chao_long",
+        "box_xyxy": [
+          77.1,
+          0.7,
+          277.6,
+          130.3
+        ],
+        "box_normalized_ymin_xmin_ymax_xmax": [
+          0.0011,
+          0.1204,
+          0.2035,
+          0.4338
+        ],
+        "detector_confidence": 0.4962,
+        "classifier_confidence": 0.789,
+        "is_ood": false
+      }
+    ]
+  },
+  "sample_02_banh_mi_double.jpg": {
+    "status": "SUCCESS",
+    "num_detected_foods": 3,
+    "detected_items": [
+      {
+        "vietnamese_name": "Bánh mì",
+        "canonical_slug": "banh_mi",
+        "box_xyxy": [
+          42.9,
+          253.5,
+          292.6,
+          579.3
+        ],
+        "box_normalized_ymin_xmin_ymax_xmax": [
+          0.3962,
+          0.067,
+          0.9051,
+          0.4571
+        ],
+        "detector_confidence": 0.5224,
+        "classifier_confidence": 0.8468,
+        "is_ood": false
+      },
+      {
+        "vietnamese_name": "Bánh mì",
+        "canonical_slug": "banh_mi",
+        "box_xyxy": [
+          166.0,
+          13.5,
+          426.5,
+          192.1
+        ],
+        "box_normalized_ymin_xmin_ymax_xmax": [
+          0.021,
+          0.2594,
+          0.3002,
+          0.6664
+        ],
+        "detector_confidence": 0.4844,
+        "classifier_confidence": 0.8533,
+        "is_ood": false
+      },
+      {
+        "vietnamese_name": "Bánh mì",
+        "canonical_slug": "banh_mi",
+        "box_xyxy": [
+          120.0,
+          25.5,
+          614.5,
+          585.3
+        ],
+        "box_normalized_ymin_xmin_ymax_xmax": [
+          0.0398,
+          0.1875,
+          0.9146,
+          0.9602
+        ],
+        "detector_confidence": 0.4802,
+        "classifier_confidence": 0.7886,
+        "is_ood": false
+      }
+    ]
+  },
+  "sample_03_com_tam_plate.jpg": {
+    "status": "SUCCESS",
+    "num_detected_foods": 1,
+    "detected_items": [
+      {
+        "vietnamese_name": "Cơm tấm",
+        "canonical_slug": "com_tam",
+        "box_xyxy": [
+          29.5,
+          42.6,
+          1033.5,
+          748.0
+        ],
+        "box_normalized_ymin_xmin_ymax_xmax": [
+          0.0549,
+          0.0273,
+          0.9639,
+          0.957
+        ],
+        "detector_confidence": 0.4938,
+        "classifier_confidence": 0.9299,
+        "is_ood": false
+      }
+    ]
+  },
+  "sample_04_negative_empty_table.jpg": {
+    "status": "NO_FOOD_DETECTED",
+    "num_detected_foods": 0,
+    "detected_items": []
+  }
+}

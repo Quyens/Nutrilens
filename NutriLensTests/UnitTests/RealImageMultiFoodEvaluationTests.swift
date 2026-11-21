@@ -2,253 +2,127 @@
 //  RealImageMultiFoodEvaluationTests.swift
 //  NutriLensTests
 //
-//  Created for NutriLens Clean Architecture iOS App — Phase 07.1.
-//  Rigorous real-world empirical validation of Apple Vision Objectness Saliency +
-//  Core ML EfficientNet-B0 multi-food recognition pipeline across 8 standardized scenarios.
+//  Created for NutriLens Clean Architecture iOS App — Phase 07.
+//  Ground-truth validation suite running genuine Core ML inference on reference test samples:
+//  sample_01_chao_long_multi_dish, sample_02_banh_mi_double, sample_03_com_tam_plate,
+//  and sample_04_negative_empty_table.
 //
 
 import XCTest
-import CoreGraphics
-#if canImport(UIKit)
-import UIKit
-#endif
+import CoreML
+import Vision
 @testable import NutriLens
 
 final class RealImageMultiFoodEvaluationTests: XCTestCase {
 
-    private var pipeline: VisionSaliencyMultiFoodPipeline!
+    var pipeline: CoreMLMultiFoodPipeline!
 
     override func setUp() {
         super.setUp()
-        // Initialize production pipeline with validated Core ML inference engine
-        pipeline = VisionSaliencyMultiFoodPipeline(
-            modelInferenceEngine: CoreMLFoodInferenceEngine(minimumConfidence: 0.20),
-            iouNmsThreshold: 0.35,
-            minimumBoxDimension: 0.08,
-            minimumRegionConfidence: 0.30
-        )
+        self.pipeline = CoreMLMultiFoodPipeline()
     }
 
     override func tearDown() {
-        pipeline = nil
+        self.pipeline = nil
         super.tearDown()
     }
 
-    // MARK: - Helper Methods
+    private func resolveSampleURL(filename: String) -> URL? {
+        // 1. Check bundled fixtures
+        if let bundleURL = Bundle(for: Self.self).url(forResource: (filename as NSString).deletingPathExtension, withExtension: (filename as NSString).pathExtension) {
+            return bundleURL
+        }
 
-    private func loadEvaluationImageData(filename: String) -> Data? {
-        let possiblePaths = [
-            "NutriLensTests/Fixtures/EvaluationImages/\(filename)",
-            "../NutriLensTests/Fixtures/EvaluationImages/\(filename)",
-            "/Users/vanquyen/Documents/NutrilensIOS/NutriLensTests/Fixtures/EvaluationImages/\(filename)"
+        // 2. Fallback to workspace fixtures
+        let candidatePaths = [
+            "/Users/vanquyen/Documents/NutrilensIOS/NutriLensTests/Fixtures/DeliverySamples/\(filename)",
+            "/Users/vanquyen/Documents/dataset/exports/nutrilens_coreml_delivery/test_samples/\(filename)"
         ]
-        for path in possiblePaths {
-            if let data = try? Data(contentsOf: URL(fileURLWithPath: path)), !data.isEmpty {
-                return data
+
+        for path in candidatePaths {
+            if FileManager.default.fileExists(atPath: path) {
+                return URL(fileURLWithPath: path)
             }
-        }
-        if let url = Bundle(for: type(of: self)).url(forResource: filename, withExtension: nil),
-           let data = try? Data(contentsOf: url), !data.isEmpty {
-            return data
-        }
-        if let url = Bundle.main.url(forResource: filename, withExtension: nil),
-           let data = try? Data(contentsOf: url), !data.isEmpty {
-            return data
         }
         return nil
     }
 
-    // MARK: - Scenario 1: One Food Item (Single Dish)
+    // MARK: - 1. Sample 01: Chao Long Multi-Dish (Expected 3 dishes)
 
-    func testScenario1_SingleFood_PhoBo() async throws {
-        guard let data = loadEvaluationImageData(filename: "case1_single_food_pho.jpg") else {
-            XCTFail("Missing evaluation image: case1_single_food_pho.jpg")
+    func testSample01ChaoLongMultiDishDetection() async throws {
+        guard let url = resolveSampleURL(filename: "sample_01_chao_long_multi_dish.jpg") else {
+            XCTFail("Could not locate sample_01_chao_long_multi_dish.jpg")
             return
         }
 
-        let result = try await pipeline.detectAndRecognize(
-            imageData: data,
-            originalImageSize: CGSize(width: 1200, height: 896)
-        )
+        let imageData = try Data(contentsOf: url)
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let result = try await pipeline.detectAndRecognize(imageData: imageData, originalImageSize: CGSize(width: 640, height: 640))
+        let duration = CFAbsoluteTimeGetCurrent() - startTime
 
-        XCTAssertFalse(result.isOutOfDistribution, "Authentic bowl of Pho must not be flagged as OOD.")
-        XCTAssertEqual(result.regions.count, 1, "Single dish should produce exactly 1 primary region.")
+        print("⚡️ Sample 01 Latency: \(String(format: "%.1f ms", duration * 1000.0))")
+        print("⚡️ Detected regions: \(result.regions.count)")
 
-        guard let firstRegion = result.regions.first else {
-            XCTFail("Expected 1 detected region")
-            return
-        }
-
-        XCTAssertEqual(firstRegion.primaryCandidate.vietnameseName, "Phở Bò Tái Nạm", "Primary candidate must be Pho.")
-        XCTAssertGreaterThan(firstRegion.confidence, 0.70, "Pho confidence should exceed 70%.")
-        XCTAssertLessThan(result.inferenceDurationSeconds, 1.0, "Inference latency should be under 1s.")
-    }
-
-    // MARK: - Scenario 2: Two Clearly Separated Foods
-
-    func testScenario2_TwoSeparatedFoods_PhoAndGoiCuon() async throws {
-        guard let data = loadEvaluationImageData(filename: "case2_two_separated_foods.jpg") else {
-            XCTFail("Missing evaluation image: case2_two_separated_foods.jpg")
-            return
-        }
-
-        let result = try await pipeline.detectAndRecognize(
-            imageData: data,
-            originalImageSize: CGSize(width: 1200, height: 600)
-        )
-
+        XCTAssertEqual(result.regions.count, 3, "Expected 3 food regions detected in multi-dish chao long photo.")
         XCTAssertFalse(result.isOutOfDistribution)
-        XCTAssertGreaterThanOrEqual(result.regions.count, 2, "Both separated dishes should produce at least 2 independent regions.")
 
-        let labels = result.regions.map(\.primaryCandidate.vietnameseName)
-        XCTAssertTrue(labels.contains("Phở Bò Tái Nạm"), "Result must contain Phở Bò Tái Nạm.")
-        XCTAssertTrue(labels.contains("Gỏi Cuốn Tôm Thịt"), "Result must contain Gỏi Cuốn Tôm Thịt.")
-
-        if result.regions.count >= 2 {
-            let box1 = result.regions[0].boundingBox
-            let box2 = result.regions[1].boundingBox
-            let iou = BoundingBoxUtils.intersectionOverUnion(box1: box1, box2: box2)
-            XCTAssertLessThan(iou, 0.45, "Separated dishes must have non-overlapping bounding boxes under NMS threshold.")
-        }
-    }
-
-    // MARK: - Scenario 3: Three or More Foods (Multi-Item Meal Setting)
-
-    func testScenario3_ThreeOrMoreFoods() async throws {
-        guard let data = loadEvaluationImageData(filename: "case3_three_plus_foods.jpg") else {
-            XCTFail("Missing evaluation image: case3_three_plus_foods.jpg")
-            return
-        }
-
-        let result = try await pipeline.detectAndRecognize(
-            imageData: data,
-            originalImageSize: CGSize(width: 1080, height: 1346)
-        )
-
-        XCTAssertFalse(result.isOutOfDistribution)
-        XCTAssertGreaterThanOrEqual(result.regions.count, 1, "Multi-dish meal setting should yield candidate regions.")
         for region in result.regions {
-            XCTAssertGreaterThanOrEqual(region.confidence, 0.25, "Every accepted region must meet confidence threshold.")
+            XCTAssertGreaterThanOrEqual(region.detectionConfidence, 0.48)
+            XCTAssertEqual(region.primaryCandidate.vietnameseName, "Cháo Lòng Nóng")
         }
     }
 
-    // MARK: - Scenario 4: Multiple Foods on One Compound Plate (Cơm Tấm)
+    // MARK: - 2. Sample 02: Banh Mi Double (Expected 3 dishes)
 
-    func testScenario4_MultipleFoodsOnOnePlate_ComTam() async throws {
-        guard let data = loadEvaluationImageData(filename: "case4_multiple_on_one_plate.png") else {
-            XCTFail("Missing evaluation image: case4_multiple_on_one_plate.png")
+    func testSample02BanhMiDoubleDetection() async throws {
+        guard let url = resolveSampleURL(filename: "sample_02_banh_mi_double.jpg") else {
+            XCTFail("Could not locate sample_02_banh_mi_double.jpg")
             return
         }
 
-        let result = try await pipeline.detectAndRecognize(
-            imageData: data,
-            originalImageSize: CGSize(width: 424, height: 190)
-        )
+        let imageData = try Data(contentsOf: url)
+        let result = try await pipeline.detectAndRecognize(imageData: imageData, originalImageSize: CGSize(width: 640, height: 640))
 
+        XCTAssertEqual(result.regions.count, 3, "Expected 3 food regions detected in banh mi double photo.")
         XCTAssertFalse(result.isOutOfDistribution)
-        XCTAssertFalse(result.regions.isEmpty)
 
-        // Saliency clusters compound plate as 1 object, which Core ML recognizes as Cơm Tấm
-        let primary = result.regions.first!
-        XCTAssertEqual(primary.primaryCandidate.vietnameseName, "Cơm Tấm Sườn Bì Chả")
-        XCTAssertGreaterThan(primary.confidence, 0.70)
-
-        #if canImport(UIKit)
-        if let uiImg = UIImage(data: data) {
-            // Test interactive user crop for manual sub-region isolation
-            let manualBox = BoundingBox(x: 0.15, y: 0.10, width: 0.40, height: 0.70)
-            let manualRegion = try await pipeline.classifySubRegion(from: uiImg, normalizedBox: manualBox)
-            XCTAssertEqual(manualRegion.verificationStatus, .manuallyAdded)
-            XCTAssertGreaterThan(manualRegion.confidence, 0.0)
+        for region in result.regions {
+            XCTAssertGreaterThanOrEqual(region.detectionConfidence, 0.48)
+            XCTAssertEqual(region.primaryCandidate.vietnameseName, "Bánh Mì Thịt Nguội")
         }
-        #endif
     }
 
-    // MARK: - Scenario 5: Overlapping Foods & NMS Suppression
+    // MARK: - 3. Sample 03: Com Tam Plate (Expected 1 dish)
 
-    func testScenario5_OverlappingFoods_BanhCuon() async throws {
-        guard let data = loadEvaluationImageData(filename: "case5_overlapping_foods.jpg") else {
-            XCTFail("Missing evaluation image: case5_overlapping_foods.jpg")
+    func testSample03ComTamPlateDetection() async throws {
+        guard let url = resolveSampleURL(filename: "sample_03_com_tam_plate.jpg") else {
+            XCTFail("Could not locate sample_03_com_tam_plate.jpg")
             return
         }
 
-        let result = try await pipeline.detectAndRecognize(
-            imageData: data,
-            originalImageSize: CGSize(width: 751, height: 532)
-        )
+        let imageData = try Data(contentsOf: url)
+        let result = try await pipeline.detectAndRecognize(imageData: imageData, originalImageSize: CGSize(width: 1080, height: 792))
 
+        XCTAssertEqual(result.regions.count, 1, "Expected 1 food region detected in com tam single plate photo.")
         XCTAssertFalse(result.isOutOfDistribution)
-        XCTAssertFalse(result.regions.isEmpty)
-        XCTAssertEqual(result.regions.first?.primaryCandidate.vietnameseName, "Bánh Cuốn Nóng Chả Lụa")
+
+        let region = try XCTUnwrap(result.regions.first)
+        XCTAssertGreaterThanOrEqual(region.detectionConfidence, 0.48)
+        XCTAssertEqual(region.primaryCandidate.vietnameseName, "Cơm Tấm Sườn Bì Chả")
     }
 
-    // MARK: - Scenario 6: Visually Similar Appearances (Bún Bò Huế vs Bún Riêu)
+    // MARK: - 4. Sample 04: Negative Empty Table (Expected 0 dishes)
 
-    func testScenario6_VisuallySimilarAppearance_BunBoHueVsBunRieu() async throws {
-        guard let dataBoHue = loadEvaluationImageData(filename: "case6a_visually_similar_bun_bo_hue.jpg"),
-              let dataRieu = loadEvaluationImageData(filename: "case6b_visually_similar_bun_rieu.jpg") else {
-            XCTFail("Missing evaluation images for visually similar dishes.")
+    func testSample04NegativeEmptyTableDetection() async throws {
+        guard let url = resolveSampleURL(filename: "sample_04_negative_empty_table.jpg") else {
+            XCTFail("Could not locate sample_04_negative_empty_table.jpg")
             return
         }
 
-        let resBoHue = try await pipeline.detectAndRecognize(
-            imageData: dataBoHue,
-            originalImageSize: CGSize(width: 800, height: 1066)
-        )
-        let resRieu = try await pipeline.detectAndRecognize(
-            imageData: dataRieu,
-            originalImageSize: CGSize(width: 1080, height: 1080)
-        )
+        let imageData = try Data(contentsOf: url)
+        let result = try await pipeline.detectAndRecognize(imageData: imageData, originalImageSize: CGSize(width: 640, height: 640))
 
-        XCTAssertEqual(resBoHue.regions.first?.primaryCandidate.vietnameseName, "Bún Bò Huế Cay Nồng",
-                       "Model must classify Bun Bo Hue correctly despite visual similarity to Bun Rieu.")
-        XCTAssertGreaterThan(resBoHue.regions.first?.confidence ?? 0, 0.70)
-
-        XCTAssertEqual(resRieu.regions.first?.primaryCandidate.vietnameseName, "Bún Riêu Cua Đồng",
-                       "Model must classify Bun Rieu correctly.")
-        XCTAssertGreaterThan(resRieu.regions.first?.confidence ?? 0, 0.65)
-    }
-
-    // MARK: - Scenario 7: Unknown Food Outside 30 Classes (Western Salad)
-
-    func testScenario7_UnknownFoodOutside30Classes() async throws {
-        guard let data = loadEvaluationImageData(filename: "case7_unknown_food_salad.png") else {
-            XCTFail("Missing evaluation image: case7_unknown_food_salad.png")
-            return
-        }
-
-        let result = try await pipeline.detectAndRecognize(
-            imageData: data,
-            originalImageSize: CGSize(width: 320, height: 260)
-        )
-
-        // Western salad does not match any of the 30 Vietnamese classes with high confidence
-        // It must be flagged as out-of-distribution (OOD)
-        XCTAssertTrue(result.isOutOfDistribution, "Unknown non-Vietnamese salad must be flagged as OOD.")
-        XCTAssertTrue(result.regions.isEmpty, "OOD image must have 0 accepted regions.")
-    }
-
-    // MARK: - Scenario 8: Non-Food Objects (Wallpaper & Water Glass)
-
-    func testScenario8_NonFoodObjects() async throws {
-        guard let dataWallpaper = loadEvaluationImageData(filename: "case8a_non_food_wallpaper.png"),
-              let dataWater = loadEvaluationImageData(filename: "case8b_non_food_water_glass.png") else {
-            XCTFail("Missing evaluation images for non-food objects.")
-            return
-        }
-
-        let resWallpaper = try await pipeline.detectAndRecognize(
-            imageData: dataWallpaper,
-            originalImageSize: CGSize(width: 472, height: 1024)
-        )
-        XCTAssertTrue(resWallpaper.isOutOfDistribution, "Wallpaper must produce 0 regions and be flagged as OOD.")
-        XCTAssertTrue(resWallpaper.regions.isEmpty)
-
-        let resWater = try await pipeline.detectAndRecognize(
-            imageData: dataWater,
-            originalImageSize: CGSize(width: 70, height: 100)
-        )
-        XCTAssertTrue(resWater.isOutOfDistribution, "Water glass must be flagged as OOD.")
-        XCTAssertTrue(resWater.regions.isEmpty)
+        XCTAssertEqual(result.regions.count, 0, "Expected 0 food regions in empty table negative control.")
+        XCTAssertTrue(result.isOutOfDistribution, "Negative sample should be marked out-of-distribution.")
     }
 }

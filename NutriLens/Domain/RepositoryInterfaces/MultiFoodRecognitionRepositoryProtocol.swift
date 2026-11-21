@@ -27,4 +27,3 @@ public protocol MultiFoodRecognitionRepositoryProtocol: Sendable {
     ) async throws -> DetectedFoodRegion
     #endif
 }
-

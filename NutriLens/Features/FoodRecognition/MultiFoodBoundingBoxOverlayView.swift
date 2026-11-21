@@ -125,9 +125,9 @@ public struct MultiFoodBoundingBoxOverlayView: View {
                                     .font(.system(size: 11, weight: .bold, design: .rounded))
                                     .lineLimit(1)
 
-                                Text("\(Int(region.confidence * 100))%")
+                                Text("\(Int(region.classificationConfidence * 100))%")
                                     .font(.system(size: 10, weight: .semibold, design: .rounded))
-                                    .foregroundColor(confidenceColor(region.confidence))
+                                    .foregroundColor(confidenceColor(region.classificationConfidence))
                                     .padding(.horizontal, 4)
                                     .padding(.vertical, 1)
                                     .background(Color.black.opacity(0.4))
@@ -148,109 +148,34 @@ public struct MultiFoodBoundingBoxOverlayView: View {
                             }
                             .foregroundColor(.white)
                             .padding(.horizontal, 6)
-                            .padding(.vertical, 4)
+                            .padding(.vertical, 3)
                             .background(
-                                isSelected
-                                    ? AppColors.primaryGreen.opacity(0.95)
-                                    : Color.black.opacity(0.75)
+                                isSelected ? AppColors.forestGreen : Color.black.opacity(0.75)
                             )
                             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            .offset(y: -24)
-                        }
+                            .offset(y: -22)
 
-                        // Corner accent brackets for selected region
-                        if isSelected {
-                            cornerBrackets(size: 12)
+                            Spacer()
                         }
                     }
-                    .frame(width: max(rect.width, 20), height: max(rect.height, 20))
+                    .frame(width: max(20, rect.width), height: max(20, rect.height))
                     .position(x: rect.midX, y: rect.midY)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         onSelectRegion(region.id)
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Vùng nhận diện: \(region.primaryCandidate.vietnameseName), độ tin cậy \(Int(region.confidence * 100)) phần trăm")
                 }
             }
         }
     }
 
-    // MARK: - Visual Helpers
-
-    private func confidenceColor(_ confidence: Double) -> Color {
-        if confidence >= 0.80 {
+    private func confidenceColor(_ conf: Double) -> Color {
+        if conf >= 0.85 {
             return AppColors.accentSage
-        } else if confidence >= 0.50 {
-            return AppColors.carbAmber
+        } else if conf >= 0.70 {
+            return AppColors.calorieGold
         } else {
-            return Color.red.opacity(0.85)
-        }
-    }
-
-    @ViewBuilder
-    private func cornerBrackets(size: CGFloat) -> some View {
-        ZStack {
-            // Top-left
-            VStack {
-                HStack {
-                    Path { path in
-                        path.move(to: CGPoint(x: 0, y: size))
-                        path.addLine(to: CGPoint(x: 0, y: 0))
-                        path.addLine(to: CGPoint(x: size, y: 0))
-                    }
-                    .stroke(AppColors.accentSage, lineWidth: 3)
-                    .frame(width: size, height: size)
-                    Spacer()
-                }
-                Spacer()
-            }
-
-            // Top-right
-            VStack {
-                HStack {
-                    Spacer()
-                    Path { path in
-                        path.move(to: CGPoint(x: 0, y: 0))
-                        path.addLine(to: CGPoint(x: size, y: 0))
-                        path.addLine(to: CGPoint(x: size, y: size))
-                    }
-                    .stroke(AppColors.accentSage, lineWidth: 3)
-                    .frame(width: size, height: size)
-                }
-                Spacer()
-            }
-
-            // Bottom-left
-            VStack {
-                Spacer()
-                HStack {
-                    Path { path in
-                        path.move(to: CGPoint(x: 0, y: 0))
-                        path.addLine(to: CGPoint(x: 0, y: size))
-                        path.addLine(to: CGPoint(x: size, y: size))
-                    }
-                    .stroke(AppColors.accentSage, lineWidth: 3)
-                    .frame(width: size, height: size)
-                    Spacer()
-                }
-            }
-
-            // Bottom-right
-            VStack {
-                Spacer()
-                HStack {
-                    Spacer()
-                    Path { path in
-                        path.move(to: CGPoint(x: size, y: 0))
-                        path.addLine(to: CGPoint(x: size, y: size))
-                        path.addLine(to: CGPoint(x: 0, y: size))
-                    }
-                    .stroke(AppColors.accentSage, lineWidth: 3)
-                    .frame(width: size, height: size)
-                }
-            }
+            return AppColors.carbAmber
         }
     }
 }
-

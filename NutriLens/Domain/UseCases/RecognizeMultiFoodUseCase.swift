@@ -60,4 +60,3 @@ public final class RecognizeMultiFoodUseCase: RecognizeMultiFoodUseCaseProtocol 
     }
     #endif
 }
-

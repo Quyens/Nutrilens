@@ -1,0 +1,51 @@
+{
+  "dataset_name": "NutriLens Vietnamese Multi-Food Detection (Phase 08.2 Remediated Proposal)",
+  "version": "0.8.2-proposed",
+  "created_at": "2026-11-21T12:38:00+07:00",
+  "status": "AI_PROPOSED_REMEDIATION_PENDING_HUMAN_CONFIRMATION",
+  "upstream_pilot_root": "/Users/vanquyen/Documents/dataset/data/phase08_pilot",
+  "remediated_dataset_root": "/Users/vanquyen/Documents/dataset/data/phase08_2_remediated",
+  "summary_stats": {
+    "total_images": 400,
+    "total_original_boxes": 849,
+    "remediated_boxes": 837,
+    "border_clamped_boxes": 4,
+    "pruned_duplicate_boxes": 3,
+    "pruned_tiny_boxes": 9,
+    "splits": {
+      "train": {
+        "images": 280,
+        "boxes": 588
+      },
+      "val": {
+        "images": 60,
+        "boxes": 127
+      },
+      "test": {
+        "images": 60,
+        "boxes": 122
+      }
+    }
+  },
+  "classes": [
+    "banh_cuon",
+    "banh_gio",
+    "banh_mi",
+    "bun_bo_hue",
+    "bun_cha",
+    "bun_dau_mam_tom",
+    "bun_thit_nuong",
+    "chao_long",
+    "com",
+    "com_tam",
+    "com_rang",
+    "pho",
+    "goi_cuon",
+    "xoi"
+  ],
+  "canonical_classes_count": 30,
+  "pilot_classes_count": 14,
+  "missing_canonical_classes_count": 19,
+  "review_queue_path": "reports/phase08_2_human_review_queue.csv",
+  "label_studio_tasks_path": "reports/label_studio_tasks_phase08_2.json"
+}

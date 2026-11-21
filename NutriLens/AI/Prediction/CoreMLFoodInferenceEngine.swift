@@ -17,36 +17,8 @@ import CoreML
 public final class CoreMLFoodInferenceEngine: ModelInferenceProtocol, @unchecked Sendable {
     private let minimumConfidence: Double
 
-    private static let cachedVNCoreMLModel: VNCoreMLModel? = {
-        guard let url = findModelURL(),
-              let model = try? MLModel(contentsOf: url),
-              let vnModel = try? VNCoreMLModel(for: model) else {
-            return nil
-        }
-        return vnModel
-    }()
-
-    public static func findModelURL() -> URL? {
-        if let url = Bundle.main.url(forResource: "FoodClassifier", withExtension: "mlmodelc") {
-            return url
-        }
-        if let url = Bundle(for: CoreMLFoodInferenceEngine.self).url(forResource: "FoodClassifier", withExtension: "mlmodelc") {
-            return url
-        }
-        for bundle in Bundle.allBundles {
-            if let url = bundle.url(forResource: "FoodClassifier", withExtension: "mlmodelc") {
-                return url
-            }
-        }
-        let localPath = "NutriLens/AI/Models/FoodClassifier.mlmodelc"
-        if FileManager.default.fileExists(atPath: localPath) {
-            return URL(fileURLWithPath: localPath)
-        }
-        return nil
-    }
-
     public var isCustomModelActive: Bool {
-        Self.findModelURL() != nil
+        Bundle.main.url(forResource: "FoodClassifier", withExtension: "mlmodelc") != nil
     }
 
     public var activeEngineDescription: String {
@@ -65,11 +37,12 @@ public final class CoreMLFoodInferenceEngine: ModelInferenceProtocol, @unchecked
         return try await withCheckedThrowingContinuation { continuation in
             let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: .up, options: [:])
 
-            // 1. Check if a compiled Core ML model is available
-            let vnCoreMLModel = Self.cachedVNCoreMLModel ?? (Self.findModelURL().flatMap { try? MLModel(contentsOf: $0) }.flatMap { try? VNCoreMLModel(for: $0) })
+            // 1. Check if a compiled Core ML model is embedded in the application bundle
+            if let customModelURL = Bundle.main.url(forResource: "FoodClassifier", withExtension: "mlmodelc"),
+               let customMLModel = try? MLModel(contentsOf: customModelURL),
+               let vnCoreMLModel = try? VNCoreMLModel(for: customMLModel) {
 
-            if let vnModel = vnCoreMLModel {
-                let coreMLRequest = VNCoreMLRequest(model: vnModel) { request, error in
+                let coreMLRequest = VNCoreMLRequest(model: vnCoreMLModel) { request, error in
                     if let error = error {
                         continuation.resume(throwing: AppError.inferenceFailed("Core ML evaluation error: \(error.localizedDescription)"))
                         return

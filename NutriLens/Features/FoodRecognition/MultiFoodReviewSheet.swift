@@ -16,8 +16,7 @@ public struct MultiFoodReviewSheet: View {
     public let onStageAllItems: () -> Void
     public let onSaveDirectly: () -> Void
     public let onRetake: () -> Void
-
-    @State private var regionForCandidateSwap: DetectedFoodRegion? = nil
+    public let onEditDish: ((DetectedFoodRegion) -> Void)?
 
     public init(
         regions: Binding<[DetectedFoodRegion]>,
@@ -25,7 +24,8 @@ public struct MultiFoodReviewSheet: View {
         onAddManualRegion: @escaping () -> Void,
         onStageAllItems: @escaping () -> Void,
         onSaveDirectly: @escaping () -> Void,
-        onRetake: @escaping () -> Void
+        onRetake: @escaping () -> Void,
+        onEditDish: ((DetectedFoodRegion) -> Void)? = nil
     ) {
         self._regions = regions
         self._selectedRegionId = selectedRegionId
@@ -33,6 +33,7 @@ public struct MultiFoodReviewSheet: View {
         self.onStageAllItems = onStageAllItems
         self.onSaveDirectly = onSaveDirectly
         self.onRetake = onRetake
+        self.onEditDish = onEditDish
     }
 
     // Aggregates
@@ -88,7 +89,7 @@ public struct MultiFoodReviewSheet: View {
                     macroTotalPill(title: "Calo", value: "\(Int(totalCalories)) kcal", color: AppColors.calorieGold)
                     macroTotalPill(title: "Đạm", value: "\(Int(totalProtein))g", color: AppColors.proteinBlue)
                     macroTotalPill(title: "Carb", value: "\(Int(totalCarbs))g", color: AppColors.carbAmber)
-                    macroTotalPill(title: "Béo", value: "\(Int(totalFat))g", color: AppColors.fatPink)
+                    macroTotalPill(title: "Béo", value: "\(Int(totalFat))g", color: AppColors.fatCoral)
                 }
             }
             .padding(AppSpacing.md)
@@ -106,13 +107,13 @@ public struct MultiFoodReviewSheet: View {
 
             // Bottom action buttons
             VStack(spacing: 8) {
-                // Primary: Stage all to Meal Tray
+                // Primary: Save directly to Diary
                 Button {
-                    onStageAllItems()
+                    onSaveDirectly()
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "tray.and.arrow.down.fill")
-                        Text("Thêm tất cả vào khay bữa ăn (\(regions.count) món)")
+                        Image(systemName: "checkmark.circle.fill")
+                        Text("Xác nhận & Lưu tất cả vào Nhật ký (\(regions.count) món)")
                             .fontWeight(.bold)
                     }
                     .frame(maxWidth: .infinity)
@@ -128,17 +129,17 @@ public struct MultiFoodReviewSheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
                 }
 
-                // Secondary: Save directly to Diary
+                // Secondary: Retake
                 Button {
-                    onSaveDirectly()
+                    onRetake()
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle")
-                        Text("Lưu trực tiếp vào Nhật ký")
+                        Image(systemName: "camera.viewfinder")
+                        Text("Chụp lại ảnh khác")
                     }
-                    .font(AppTypography.subheadlineBold)
-                    .foregroundColor(AppColors.accentSage)
-                    .padding(.vertical, 8)
+                    .font(AppTypography.subheadline)
+                    .foregroundColor(Color.white.opacity(0.75))
+                    .padding(.vertical, 6)
                 }
             }
         }
@@ -149,12 +150,12 @@ public struct MultiFoodReviewSheet: View {
     // MARK: - Subviews
 
     private func macroTotalPill(title: String, value: String, color: Color) -> some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 1) {
             Text(title)
                 .font(.system(size: 10, weight: .medium))
                 .foregroundColor(Color.white.opacity(0.6))
             Text(value)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundColor(color)
         }
         .frame(maxWidth: .infinity)
@@ -163,141 +164,121 @@ public struct MultiFoodReviewSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
-    @ViewBuilder
     private func multiFoodCard(region: Binding<DetectedFoodRegion>) -> some View {
-        let isSelected = region.id == selectedRegionId
-        let dish = region.wrappedValue.primaryCandidate
-        let scaled = region.wrappedValue.scaledNutrition
+        let isSelected = region.wrappedValue.id == selectedRegionId
 
-        VStack(spacing: 10) {
-            // Top Row: Title, Confidence Pill, Remove
-            HStack(spacing: 8) {
+        return VStack(spacing: 8) {
+            HStack(spacing: AppSpacing.sm) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(dish.vietnameseName)
-                            .font(AppTypography.headline)
-                            .foregroundColor(.white)
+                        Text(region.wrappedValue.primaryCandidate.vietnameseName)
+                            .font(AppTypography.cardTitle)
+                            .foregroundColor(AppColors.textPrimary)
 
-                        Text("\(Int(region.wrappedValue.confidence * 100))%")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
-                            .foregroundColor(AppColors.accentSage)
+                        // Status Badge
+                        Text(region.wrappedValue.verificationStatus.rawValue)
+                            .font(.system(size: 9, weight: .medium))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(AppColors.primaryGreen.opacity(0.3))
+                            .background(AppColors.accentSage.opacity(0.2))
+                            .foregroundColor(AppColors.forestGreen)
                             .clipShape(Capsule())
                     }
 
-                    Text(dish.name)
+                    Text(region.wrappedValue.primaryCandidate.name)
                         .font(AppTypography.caption)
-                        .foregroundColor(Color.white.opacity(0.6))
+                        .foregroundColor(AppColors.textSecondary)
                 }
 
                 Spacer()
 
-                // Delete button
+                // Edit Dish Button
+                if let onEditDish {
+                    Button {
+                        onEditDish(region.wrappedValue)
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "pencil")
+                            Text("Đổi")
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(AppColors.primaryAction)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(AppColors.primaryAction.opacity(0.1))
+                        .clipShape(Capsule())
+                    }
+                }
+
+                // Delete Button
                 Button {
-                    regions.removeAll { $0.id == region.id }
+                    if let idx = regions.firstIndex(where: { $0.id == region.wrappedValue.id }) {
+                        regions.remove(at: idx)
+                    }
                 } label: {
                     Image(systemName: "trash")
-                        .font(.system(size: 14))
-                        .foregroundColor(Color.white.opacity(0.6))
-                        .padding(8)
+                        .font(.system(size: 13))
+                        .foregroundColor(AppColors.fatCoral)
+                        .padding(6)
                 }
-                .accessibilityLabel("Xóa món \(dish.vietnameseName)")
             }
 
-            // Portion Slider & Grams
-            VStack(spacing: 4) {
-                HStack {
-                    Text("Khẩu phần:")
-                        .font(AppTypography.caption)
-                        .foregroundColor(Color.white.opacity(0.7))
-
-                    Spacer()
-
-                    Text("\(Int(region.wrappedValue.servingSizeGrams))g")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundColor(AppColors.accentSage)
-                }
+            // Portion Slider & Quick Gram Adjustments
+            HStack(spacing: 12) {
+                Text("\(Int(region.wrappedValue.servingSizeGrams))g")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundColor(AppColors.primaryGreen)
+                    .frame(width: 48, alignment: .leading)
 
                 Slider(
                     value: Binding(
                         get: { region.wrappedValue.servingSizeGrams },
-                        set: { newGrams in
-                            region.wrappedValue = region.wrappedValue.withServingGrams(newGrams)
-                        }
+                        set: { region.wrappedValue.servingSizeGrams = $0 }
                     ),
-                    in: 50...800,
+                    in: 20...1000,
                     step: 10
                 )
-                .tint(AppColors.accentSage)
-            }
+                .tint(AppColors.primaryGreen)
 
-            // Scaled Macro Row
-            HStack(spacing: 12) {
-                Label("\(Int(scaled.calories)) kcal", systemImage: "flame.fill")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                Text("\(Int(region.wrappedValue.scaledNutrition.calories)) kcal")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundColor(AppColors.calorieGold)
-
-                Label("Đ: \(Int(scaled.proteinGrams))g", systemImage: "bolt.fill")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundColor(AppColors.proteinBlue)
-
-                Label("C: \(Int(scaled.carbGrams))g", systemImage: "leaf.fill")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundColor(AppColors.carbAmber)
-
-                Label("B: \(Int(scaled.fatGrams))g", systemImage: "drop.fill")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundColor(AppColors.fatPink)
-
-                Spacer()
+                    .frame(width: 64, alignment: .trailing)
             }
 
-            // Alternative Candidates (Swap Dish if misclassified)
+            // Alternative candidates pills if available
             if !region.wrappedValue.alternativeCandidates.isEmpty {
                 HStack(spacing: 6) {
-                    Text("Đổi món:")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(Color.white.opacity(0.6))
+                    Text("Gợi ý khác:")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(AppColors.textSecondary)
 
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(region.wrappedValue.alternativeCandidates) { alt in
-                                Button {
-                                    region.wrappedValue = region.wrappedValue.withPrimaryCandidate(alt)
-                                } label: {
-                                    Text(alt.vietnameseName)
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundColor(AppColors.accentSage)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(Color.white.opacity(0.1))
-                                        .clipShape(Capsule())
-                                }
-                            }
+                    ForEach(region.wrappedValue.alternativeCandidates.prefix(2)) { alt in
+                        Button {
+                            region.wrappedValue = region.wrappedValue.withPrimaryCandidate(alt)
+                        } label: {
+                            Text(alt.vietnameseName)
+                                .font(.system(size: 10, weight: .semibold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.gray.opacity(0.15))
+                                .foregroundColor(AppColors.textPrimary)
+                                .clipShape(Capsule())
                         }
                     }
+                    Spacer()
                 }
             }
         }
         .padding(AppSpacing.sm)
-        .background(
-            isSelected
-                ? AppColors.primaryGreen.opacity(0.2)
-                : Color.white.opacity(0.05)
-        )
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                .stroke(
-                    isSelected ? AppColors.accentSage : Color.white.opacity(0.12),
-                    lineWidth: isSelected ? 2 : 1
-                )
+                .stroke(isSelected ? AppColors.accentSage : Color.clear, lineWidth: 2)
         )
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .onTapGesture {
-            selectedRegionId = region.id
+            selectedRegionId = region.wrappedValue.id
         }
     }
 }
-

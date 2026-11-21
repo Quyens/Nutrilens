@@ -30,4 +30,3 @@ public protocol MultiFoodDetectionPipelineProtocol: Sendable {
     ) async throws -> DetectedFoodRegion
     #endif
 }
-

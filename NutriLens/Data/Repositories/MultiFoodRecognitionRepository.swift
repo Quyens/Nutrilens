@@ -4,7 +4,7 @@
 //
 //  Created for NutriLens Clean Architecture iOS App — Phase 07.
 //  Concrete repository orchestrating multi-food object proposal, sub-region classification,
-//  and metric evaluation via VisionSaliencyMultiFoodPipeline.
+//  and metric evaluation via CoreMLMultiFoodPipeline.
 //
 
 import Foundation
@@ -16,7 +16,7 @@ import UIKit
 public final class MultiFoodRecognitionRepository: MultiFoodRecognitionRepositoryProtocol, @unchecked Sendable {
     private let pipeline: MultiFoodDetectionPipelineProtocol
 
-    public init(pipeline: MultiFoodDetectionPipelineProtocol = VisionSaliencyMultiFoodPipeline()) {
+    public init(pipeline: MultiFoodDetectionPipelineProtocol = CoreMLMultiFoodPipeline()) {
         self.pipeline = pipeline
     }
 
@@ -42,4 +42,3 @@ public final class MultiFoodRecognitionRepository: MultiFoodRecognitionRepositor
     }
     #endif
 }
-
