@@ -42,9 +42,7 @@ public struct LogFromExplorerSheet: View {
                     VStack(spacing: AppSpacing.lg) {
                         // Dish summary card
                         HStack(spacing: AppSpacing.md) {
-                            Image(dish.assetImageName)
-                                .resizable()
-                                .scaledToFill()
+                            DishThumbnailView(dish: dish)
                                 .frame(width: 72, height: 72)
                                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
                                 .overlay(

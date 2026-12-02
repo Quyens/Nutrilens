@@ -27,6 +27,9 @@ public final class AppEnvironment: ObservableObject {
     // Services
     public let unitFormattingService: UnitFormattingServiceProtocol
     public let hapticFeedbackService: HapticFeedbackServiceProtocol
+    public let supabaseClientProvider: SupabaseClientProvider
+    public let foodImageStorageService: FoodImageStorageServiceProtocol
+    public let syncEngine: SyncEngine?
 
     // Use Cases
     public let getDailySummaryUseCase: GetDailyNutritionSummaryUseCaseProtocol
@@ -95,6 +98,9 @@ public final class AppEnvironment: ObservableObject {
         multiFoodRecognitionRepository: MultiFoodRecognitionRepositoryProtocol = MultiFoodRecognitionRepository(),
         unitFormattingService: UnitFormattingServiceProtocol = UnitFormattingService.shared,
         hapticFeedbackService: HapticFeedbackServiceProtocol = HapticFeedbackService.shared,
+        supabaseClientProvider: SupabaseClientProvider = SupabaseClientProvider(),
+        foodImageStorageService: FoodImageStorageServiceProtocol? = nil,
+        syncEngine: SyncEngine? = nil,
         isMockAuth: Bool = false
     ) {
         self.mealRepository = mealRepository
@@ -111,6 +117,9 @@ public final class AppEnvironment: ObservableObject {
         self.multiFoodRecognitionRepository = multiFoodRecognitionRepository
         self.unitFormattingService = unitFormattingService
         self.hapticFeedbackService = hapticFeedbackService
+        self.supabaseClientProvider = supabaseClientProvider
+        self.foodImageStorageService = foodImageStorageService ?? SupabaseFoodImageStorageService(clientProvider: supabaseClientProvider)
+        self.syncEngine = syncEngine
         self.isMockAuth = isMockAuth
 
         self.getDailySummaryUseCase = GetDailyNutritionSummaryUseCase(
@@ -194,8 +203,16 @@ public final class AppEnvironment: ObservableObject {
             continueAsGuestUseCase: continueAsGuestUseCase,
             logoutUseCase: logoutUseCase,
             deleteAccountUseCase: deleteAccountUseCase,
+            syncEngine: syncEngine,
             isMockMode: isMockAuth,
-            onAuthCompleted: onAuthCompleted
+            onAuthCompleted: { [weak self] in
+                Task { @MainActor in
+                    if let session = try? await self?.authenticationRepository.getCurrentSession() {
+                        await self?.syncEngine?.updateSession(session)
+                    }
+                }
+                onAuthCompleted?()
+            }
         )
         vm.currentStep = initialStep
         return vm
@@ -239,22 +256,62 @@ public final class AppEnvironment: ObservableObject {
         )
     }
 
-    /// Standard production environment backed by SwiftData & Production CoreML Pipeline
+    /// Factory method to build MealHistoryViewModel
+    public func makeMealHistoryViewModel() -> MealHistoryViewModel {
+        MealHistoryViewModel(
+            getMealHistoryUseCase: getMealHistoryUseCase,
+            userRepository: userRepository
+        )
+    }
+
+    /// Factory method to build NutritionAnalyticsViewModel
+    public func makeNutritionAnalyticsViewModel() -> NutritionAnalyticsViewModel {
+        NutritionAnalyticsViewModel(
+            getNutritionAnalyticsUseCase: getNutritionAnalyticsUseCase
+        )
+    }
+
+    /// Standard production environment backed by SwiftData, Production CoreML Pipeline & Offline-First Supabase Sync
     public static func live() -> AppEnvironment {
-        let mealRepo = MealRepository()
-        let userRepo = UserRepository()
+        let clientProvider = SupabaseClientProvider()
+        let remoteDataSource = SupabaseSyncRemoteDataSource(clientProvider: clientProvider)
+
+        let localMealRepo = MealRepository()
+        let localUserRepo = UserRepository()
+        let localHydrationRepo = HydrationRepository()
+        let localCustomFoodRepo = CustomFoodRepository()
+        let localRecipeRepo = RecipeRepository()
+        let localMealPlanRepo = MealPlanRepository()
+        let localDietaryRepo = UserDietaryProfileRepository()
+        let localPackagedFoodRepo = PackagedFoodRepository()
+
+        let syncEngine = SyncEngine(
+            remote: remoteDataSource,
+            mealRepository: localMealRepo,
+            userRepository: localUserRepo,
+            dietaryProfileRepository: localDietaryRepo,
+            hydrationRepository: localHydrationRepo,
+            customFoodRepository: localCustomFoodRepo,
+            recipeRepository: localRecipeRepo,
+            mealPlanRepository: localMealPlanRepo,
+            packagedFoodRepository: localPackagedFoodRepo
+        )
+
+        let mealRepo = SyncingMealRepository(local: localMealRepo, getSyncEngine: { syncEngine })
+        let userRepo = SyncingUserRepository(local: localUserRepo, getSyncEngine: { syncEngine })
+        let hydrationRepo = SyncingHydrationRepository(local: localHydrationRepo, getSyncEngine: { syncEngine })
+        let customFoodRepo = SyncingCustomFoodRepository(local: localCustomFoodRepo, getSyncEngine: { syncEngine })
+        let recipeRepo = SyncingRecipeRepository(local: localRecipeRepo, getSyncEngine: { syncEngine })
+        let mealPlanRepo = SyncingMealPlanRepository(local: localMealPlanRepo, getSyncEngine: { syncEngine })
+        let dietaryRepo = SyncingUserDietaryProfileRepository(local: localDietaryRepo, getSyncEngine: { syncEngine })
+        let packagedFoodRepo = SyncingPackagedFoodRepository(local: localPackagedFoodRepo, getSyncEngine: { syncEngine })
+
         let foodRepo = FoodRecognitionRepository()
         let multiFoodRepo = MultiFoodRecognitionRepository()
         let favoritesRepo = FoodFavoritesRepository()
-        let authRepo = AuthenticationRepository()
-        let hydrationRepo = HydrationRepository()
-        let customFoodRepo = CustomFoodRepository()
-        let recipeRepo = RecipeRepository()
-        let mealPlanRepo = MealPlanRepository()
-        let dietaryRepo = UserDietaryProfileRepository()
-        let packagedFoodRepo = PackagedFoodRepository()
+        let authRepo = AuthenticationRepository(clientProvider: clientProvider)
 
-        return AppEnvironment(
+        let env = AppEnvironment(
             mealRepository: mealRepo,
             userRepository: userRepo,
             foodRecognitionRepository: foodRepo,
@@ -267,8 +324,17 @@ public final class AppEnvironment: ObservableObject {
             userDietaryProfileRepository: dietaryRepo,
             packagedFoodRepository: packagedFoodRepo,
             multiFoodRecognitionRepository: multiFoodRepo,
+            supabaseClientProvider: clientProvider,
+            syncEngine: syncEngine,
             isMockAuth: false
         )
+
+        Task {
+            if let session = try? await authRepo.getCurrentSession() {
+                await syncEngine.updateSession(session)
+            }
+        }
+        return env
     }
 
     /// Mock environment for SwiftUI previews and UI tests

@@ -111,6 +111,10 @@ public final class BarcodeScannerViewModel: ObservableObject {
         hasTorch = captureService.hasTorch
         if permissionState == .authorized {
             startScanning()
+        } else if permissionState == .notDetermined {
+            Task {
+                await requestCameraPermission()
+            }
         }
         loadUserProfile()
     }

@@ -276,42 +276,80 @@ public struct BarcodeScannerView: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: AppSpacing.sm) {
-                HStack(spacing: 6) {
-                    Image(systemName: "laptopcomputer")
-                    Text("Chế độ mô phỏng (Simulator)")
-                        .fontWeight(.bold)
-                }
-                .font(.caption)
-                .foregroundColor(.yellow)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 4)
-                .background(Color.black.opacity(0.6))
-                .cornerRadius(12)
-                .padding(.top, 70)
+            if viewModel.permissionState == .denied || viewModel.permissionState == .restricted {
+                VStack(spacing: AppSpacing.sm) {
+                    Image(systemName: "camera.fill")
+                        .font(.system(size: 36))
+                        .foregroundColor(AppColors.leafGreen)
+                    Text("Chưa cấp quyền Camera")
+                        .font(AppTypography.headline)
+                        .foregroundColor(.white)
+                    Text("NutriLens cần quyền truy cập camera để quét mã vạch sản phẩm đóng gói.")
+                        .font(AppTypography.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
 
-                Text("Simulator không hỗ trợ Camera thực tế.\nBấm vào một trong các sản phẩm mẫu để kiểm tra:")
-                    .font(AppTypography.caption)
-                    .foregroundColor(.white.opacity(0.8))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-
-                // Quick test chips
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        simulatorChip("Vinamilk 180ml", code: "8934673105057")
-                        simulatorChip("Mì Hảo Hảo 75g", code: "8934563138165")
-                        simulatorChip("ChocoPie 33g", code: "8936036010015")
-                        simulatorChip("Nước dừa Cocoxim", code: "8936079280147")
-                        simulatorChip("Nước tương Nam Dương", code: "8934758010047")
-                        simulatorChip("Hạt điều Bazan", code: "8938501234018")
-                        simulatorChip("Mã vạch lạ", code: "8930000000019")
+                    Button {
+                        #if canImport(UIKit)
+                        if let url = URL(string: UIApplication.openSettingsURLString),
+                           UIApplication.shared.canOpenURL(url) {
+                            UIApplication.shared.open(url)
+                        }
+                        #endif
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "gearshape.fill")
+                            Text("Mở Cài đặt")
+                        }
+                        .font(AppTypography.captionBold)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(AppColors.forestGreen)
+                        .cornerRadius(16)
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
                 }
-                .padding(.top, 4)
+                .padding(.top, 70)
+            } else {
+                VStack(spacing: AppSpacing.sm) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "laptopcomputer")
+                        Text("Chế độ mô phỏng (Simulator)")
+                            .fontWeight(.bold)
+                    }
+                    .font(.caption)
+                    .foregroundColor(.yellow)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .background(Color.black.opacity(0.6))
+                    .cornerRadius(12)
+                    .padding(.top, 70)
 
-                Spacer()
+                    Text("Simulator không hỗ trợ Camera thực tế.\nBấm vào một trong các sản phẩm mẫu để kiểm tra:")
+                        .font(AppTypography.caption)
+                        .foregroundColor(.white.opacity(0.8))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+
+                    // Quick test chips
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            simulatorChip("Vinamilk 180ml", code: "8934673105057")
+                            simulatorChip("Mì Hảo Hảo 75g", code: "8934563138165")
+                            simulatorChip("ChocoPie 33g", code: "8936036010015")
+                            simulatorChip("Nước dừa Cocoxim", code: "8936079280147")
+                            simulatorChip("Nước tương Nam Dương", code: "8934758010047")
+                            simulatorChip("Hạt điều Bazan", code: "8938501234018")
+                            simulatorChip("Mã vạch lạ", code: "8930000000019")
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .padding(.top, 4)
+
+                    Spacer()
+                }
             }
         }
     }
@@ -357,10 +395,20 @@ struct BarcodeCameraPreviewView: UIViewRepresentable {
         let view = BarcodePreviewUIView()
         view.previewLayer.session = session
         view.previewLayer.videoGravity = .resizeAspectFill
+        if let connection = view.previewLayer.connection, connection.isVideoOrientationSupported {
+            connection.videoOrientation = .portrait
+        }
         return view
     }
 
-    func updateUIView(_ uiView: BarcodePreviewUIView, context: Context) {}
+    func updateUIView(_ uiView: BarcodePreviewUIView, context: Context) {
+        if uiView.previewLayer.session !== session {
+            uiView.previewLayer.session = session
+        }
+        if let connection = uiView.previewLayer.connection, connection.isVideoOrientationSupported {
+            connection.videoOrientation = .portrait
+        }
+    }
 
     class BarcodePreviewUIView: UIView {
         override class var layerClass: AnyClass {
@@ -369,6 +417,14 @@ struct BarcodeCameraPreviewView: UIViewRepresentable {
 
         var previewLayer: AVCaptureVideoPreviewLayer {
             layer as! AVCaptureVideoPreviewLayer
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            previewLayer.frame = bounds
+            if let connection = previewLayer.connection, connection.isVideoOrientationSupported {
+                connection.videoOrientation = .portrait
+            }
         }
     }
 }

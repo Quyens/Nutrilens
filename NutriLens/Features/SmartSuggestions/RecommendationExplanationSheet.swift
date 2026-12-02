@@ -70,7 +70,7 @@ public struct RecommendationExplanationSheet: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(suggestion.displayName)
-                    .font(.system(size: 18, weight: .bold, design: .serif))
+                    .font(.system(size: 18, weight: .bold, design: .default))
                     .foregroundColor(AppColors.textPrimary)
 
                 HStack(spacing: 6) {

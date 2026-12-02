@@ -36,6 +36,7 @@ final class RealImageMultiFoodEvaluationTests: XCTestCase {
         // 2. Fallback to workspace fixtures
         let candidatePaths = [
             "/Users/vanquyen/Documents/NutrilensIOS/NutriLensTests/Fixtures/DeliverySamples/\(filename)",
+            "/Users/vanquyen/Documents/NutrilensIOS/NutriLensTests/Fixtures/EvaluationImages/\(filename)",
             "/Users/vanquyen/Documents/dataset/exports/nutrilens_coreml_delivery/test_samples/\(filename)"
         ]
 
@@ -201,7 +202,25 @@ final class RealImageMultiFoodEvaluationTests: XCTestCase {
         XCTAssertTrue(result.isOutOfDistribution)
     }
 
-    // MARK: - 9. Targeted Integration: One Photograph -> Real Detections -> Confirmation -> Single Meal in Diary
+    // MARK: - 9. Unknown Food Control (Western Salad)
+
+    func testSample09UnknownFoodDetection() async throws {
+        guard let url = resolveSampleURL(filename: "case7_unknown_food_salad.png") else {
+            XCTFail("Could not locate case7_unknown_food_salad.png")
+            return
+        }
+
+        let imageData = try Data(contentsOf: url)
+        let result = try await pipeline.detectAndRecognize(imageData: imageData, originalImageSize: CGSize(width: 320, height: 260))
+
+        // Any detected proposal on unknown food must be flagged as low confidence warning or OOD
+        for region in result.regions {
+            XCTAssertTrue(region.isLowConfidenceWarning || region.classificationConfidence < 0.70,
+                          "Unknown non-Vietnamese food must be flagged as OOD (< 0.70)")
+        }
+    }
+
+    // MARK: - 10. Targeted Integration: One Photograph -> Real Detections -> Confirmation -> Single Meal in Diary
 
     func testEndToEndRealMultiFoodToDiaryIntegrationFlow() async throws {
         guard let url = resolveSampleURL(filename: "sample_01_chao_long_multi_dish.jpg") else {

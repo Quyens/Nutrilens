@@ -456,7 +456,7 @@ public final class CoreMLMultiFoodPipeline: MultiFoodDetectionPipelineProtocol, 
                 }
 
                 guard let observations = req.results as? [VNClassificationObservation], let top = observations.first else {
-                    continuation.resume(returning: ("pho", 0.70, false, []))
+                    continuation.resume(returning: ("unknown", 0.0, true, []))
                     return
                 }
 

@@ -58,6 +58,7 @@ public final class FoodRecognitionViewModel: ObservableObject {
     @Published public var isMultiFoodResult: Bool = false
     @Published public private(set) var multiFoodRecognitionResult: MultiFoodRecognitionResult?
     @Published public var regionBeingEdited: DetectedFoodRegion? = nil
+    @Published public private(set) var isSavingMeal: Bool = false
 
     // Nutrition & Meal adjustments
     @Published public var servingSizeGrams: Double = 400 {
@@ -249,8 +250,15 @@ public final class FoodRecognitionViewModel: ObservableObject {
 
     /// Update dish to a manually selected dish from search
     public func selectCustomDish(_ item: FoodItem) {
-        if isMultiFoodResult, let editing = regionBeingEdited, let idx = detectedRegions.firstIndex(where: { $0.id == editing.id }) {
-            detectedRegions[idx] = detectedRegions[idx].withPrimaryCandidate(item)
+        if isMultiFoodResult {
+            let targetId = regionBeingEdited?.id ?? selectedRegionId
+            if let targetId, let idx = detectedRegions.firstIndex(where: { $0.id == targetId }) {
+                detectedRegions[idx] = detectedRegions[idx].withPrimaryCandidate(item)
+                selectedRegionId = detectedRegions[idx].id
+                activeFoodItem = detectedRegions[idx].primaryCandidate
+                servingSizeGrams = detectedRegions[idx].servingSizeGrams
+                scaledFoodItem = detectedRegions[idx].scaledNutrition
+            }
             regionBeingEdited = nil
         } else {
             self.activeFoodItem = item
@@ -270,8 +278,13 @@ public final class FoodRecognitionViewModel: ObservableObject {
         if selectedRegionId == id {
             selectedRegionId = detectedRegions.first?.id
         }
-        if detectedRegions.isEmpty {
-            isMultiFoodResult = false
+        if let first = detectedRegions.first {
+            activeFoodItem = first.primaryCandidate
+            servingSizeGrams = first.servingSizeGrams
+            scaledFoodItem = first.scaledNutrition
+        } else {
+            activeFoodItem = nil
+            scaledFoodItem = nil
         }
     }
 
@@ -287,20 +300,29 @@ public final class FoodRecognitionViewModel: ObservableObject {
                     let newRegion = try await multiUseCase.classifyRegion(from: image, normalizedBox: box)
                     self.detectedRegions.append(newRegion)
                     self.selectedRegionId = newRegion.id
+                    self.isMultiFoodResult = true
+                    if newRegion.isLowConfidenceWarning {
+                        self.regionBeingEdited = newRegion
+                        self.isPresentingDishPicker = true
+                    }
                     return
                 } catch {}
             }
-            let defaultPho = VietnameseNutritionDatabase.findBestMatch(for: "pho", confidence: 0.85)
+            let unverifiedDish = VietnameseNutritionDatabase.findBestMatch(for: "pho", confidence: 0.50)
             let region = DetectedFoodRegion(
                 boundingBox: box,
-                primaryCandidate: defaultPho,
-                confidence: 0.85,
-                detectionConfidence: 0.85,
-                classificationConfidence: 0.85,
+                primaryCandidate: unverifiedDish,
+                confidence: 0.50,
+                detectionConfidence: 0.50,
+                classificationConfidence: 0.50,
+                isLowConfidenceWarning: true,
                 verificationStatus: .manuallyAdded
             )
             self.detectedRegions.append(region)
             self.selectedRegionId = region.id
+            self.isMultiFoodResult = true
+            self.regionBeingEdited = region
+            self.isPresentingDishPicker = true
         }
     }
 
@@ -357,9 +379,16 @@ public final class FoodRecognitionViewModel: ObservableObject {
             return try await confirmAndSaveMultiFood()
         }
 
+        guard !isSavingMeal else {
+            throw AppError.invalidInput("Bữa ăn đang được xử lý lưu.")
+        }
+
         guard let finalItem = scaledFoodItem ?? activeFoodItem else {
             throw AppError.invalidInput("Không có thông tin món ăn hợp lệ để lưu.")
         }
+
+        isSavingMeal = true
+        defer { isSavingMeal = false }
 
         #if canImport(UIKit)
         UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
@@ -382,9 +411,16 @@ public final class FoodRecognitionViewModel: ObservableObject {
     }
 
     public func confirmAndSaveMultiFood() async throws -> MealRecord {
+        guard !isSavingMeal else {
+            throw AppError.invalidInput("Bữa ăn đang được xử lý lưu.")
+        }
+
         guard !detectedRegions.isEmpty else {
             throw AppError.invalidInput("Không có món ăn nào trong bữa ăn.")
         }
+
+        isSavingMeal = true
+        defer { isSavingMeal = false }
 
         #if canImport(UIKit)
         UIImpactFeedbackGenerator(style: .heavy).impactOccurred()

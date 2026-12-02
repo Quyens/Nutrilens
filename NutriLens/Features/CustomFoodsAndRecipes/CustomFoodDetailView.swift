@@ -140,7 +140,7 @@ public struct CustomFoodDetailView: View {
             }
 
             Text(currentFood.name)
-                .font(.system(size: 24, weight: .bold, design: .serif))
+                .font(.system(size: 24, weight: .bold, design: .default))
                 .foregroundColor(AppColors.textPrimary)
 
             Text("Khẩu phần chuẩn: 1 \(currentFood.servingUnit) = \(Int(currentFood.servingGrams))g")

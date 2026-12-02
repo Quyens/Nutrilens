@@ -67,7 +67,7 @@ public struct IngredientReviewSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Text(suggestion.displayName)
-                    .font(.system(size: 20, weight: .bold, design: .serif))
+                    .font(.system(size: 20, weight: .bold, design: .default))
                     .foregroundColor(AppColors.textPrimary)
 
                 Spacer()

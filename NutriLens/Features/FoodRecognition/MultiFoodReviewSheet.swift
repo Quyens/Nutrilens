@@ -12,28 +12,34 @@ import SwiftUI
 public struct MultiFoodReviewSheet: View {
     @Binding public var regions: [DetectedFoodRegion]
     @Binding public var selectedRegionId: UUID?
+    public var isSaving: Bool = false
     public let onAddManualRegion: () -> Void
     public let onStageAllItems: () -> Void
     public let onSaveDirectly: () -> Void
     public let onRetake: () -> Void
     public let onEditDish: ((DetectedFoodRegion) -> Void)?
+    public let onDeleteRegion: ((UUID) -> Void)?
 
     public init(
         regions: Binding<[DetectedFoodRegion]>,
         selectedRegionId: Binding<UUID?>,
+        isSaving: Bool = false,
         onAddManualRegion: @escaping () -> Void,
         onStageAllItems: @escaping () -> Void,
         onSaveDirectly: @escaping () -> Void,
         onRetake: @escaping () -> Void,
-        onEditDish: ((DetectedFoodRegion) -> Void)? = nil
+        onEditDish: ((DetectedFoodRegion) -> Void)? = nil,
+        onDeleteRegion: ((UUID) -> Void)? = nil
     ) {
         self._regions = regions
         self._selectedRegionId = selectedRegionId
+        self.isSaving = isSaving
         self.onAddManualRegion = onAddManualRegion
         self.onStageAllItems = onStageAllItems
         self.onSaveDirectly = onSaveDirectly
         self.onRetake = onRetake
         self.onEditDish = onEditDish
+        self.onDeleteRegion = onDeleteRegion
     }
 
     // Aggregates
@@ -97,10 +103,20 @@ public struct MultiFoodReviewSheet: View {
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
 
             // Detected Food Cards ScrollView
-            ScrollView {
-                VStack(spacing: AppSpacing.sm) {
-                    ForEach($regions) { $region in
-                        multiFoodCard(region: $region)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: AppSpacing.sm) {
+                        ForEach($regions) { $region in
+                            multiFoodCard(region: $region)
+                                .id(region.id)
+                        }
+                    }
+                }
+                .onChange(of: selectedRegionId) { _, newId in
+                    if let newId {
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            proxy.scrollTo(newId, anchor: .center)
+                        }
                     }
                 }
             }
@@ -109,18 +125,29 @@ public struct MultiFoodReviewSheet: View {
             VStack(spacing: 8) {
                 // Primary: Save directly to Diary
                 Button {
+                    guard !isSaving else { return }
                     onSaveDirectly()
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill")
-                        Text("Xác nhận & Lưu tất cả vào Nhật ký (\(regions.count) món)")
-                            .fontWeight(.bold)
+                        if isSaving {
+                            ProgressView()
+                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                                .scaleEffect(0.9)
+                            Text("Đang lưu bữa ăn...")
+                                .fontWeight(.bold)
+                        } else {
+                            Image(systemName: "checkmark.circle.fill")
+                            Text("Xác nhận & Lưu tất cả vào Nhật ký (\(regions.count) món)")
+                                .fontWeight(.bold)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(
                         LinearGradient(
-                            colors: [AppColors.primaryGreen, AppColors.accentSage],
+                            colors: isSaving || regions.isEmpty ?
+                                [Color.gray.opacity(0.5), Color.gray.opacity(0.6)] :
+                                [AppColors.primaryGreen, AppColors.accentSage],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
@@ -128,6 +155,7 @@ public struct MultiFoodReviewSheet: View {
                     .foregroundColor(.white)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
                 }
+                .disabled(isSaving || regions.isEmpty)
 
                 // Secondary: Retake
                 Button {
@@ -144,6 +172,7 @@ public struct MultiFoodReviewSheet: View {
             }
         }
         .padding(AppSpacing.md)
+        .padding(.bottom, 90)
         .background(Color(red: 0.08, green: 0.11, blue: 0.09).ignoresSafeArea())
     }
 
@@ -183,11 +212,33 @@ public struct MultiFoodReviewSheet: View {
                             .background(AppColors.accentSage.opacity(0.2))
                             .foregroundColor(AppColors.forestGreen)
                             .clipShape(Capsule())
+
+                        if region.wrappedValue.isLowConfidenceWarning {
+                            Text("Cần kiểm tra")
+                                .font(.system(size: 9, weight: .semibold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(AppColors.calorieGold.opacity(0.2))
+                                .foregroundColor(AppColors.calorieGold)
+                                .clipShape(Capsule())
+                        }
                     }
 
                     Text(region.wrappedValue.primaryCandidate.name)
                         .font(AppTypography.caption)
                         .foregroundColor(AppColors.textSecondary)
+
+                    if region.wrappedValue.isLowConfidenceWarning {
+                        HStack(spacing: 4) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 8))
+                                .foregroundColor(AppColors.calorieGold)
+                            Text("Độ tin cậy < 70%. Chạm 'Đổi' để sửa hoặc 'Xóa' nếu sai.")
+                                .font(.system(size: 9.5, weight: .medium))
+                                .foregroundColor(AppColors.calorieGold)
+                        }
+                        .padding(.top, 2)
+                    }
                 }
 
                 Spacer()
@@ -212,7 +263,9 @@ public struct MultiFoodReviewSheet: View {
 
                 // Delete Button
                 Button {
-                    if let idx = regions.firstIndex(where: { $0.id == region.wrappedValue.id }) {
+                    if let onDeleteRegion {
+                        onDeleteRegion(region.wrappedValue.id)
+                    } else if let idx = regions.firstIndex(where: { $0.id == region.wrappedValue.id }) {
                         regions.remove(at: idx)
                     }
                 } label: {
@@ -233,7 +286,7 @@ public struct MultiFoodReviewSheet: View {
                 Slider(
                     value: Binding(
                         get: { region.wrappedValue.servingSizeGrams },
-                        set: { region.wrappedValue.servingSizeGrams = $0 }
+                        set: { region.wrappedValue = region.wrappedValue.withServingGrams($0) }
                     ),
                     in: 20...1000,
                     step: 10
@@ -275,7 +328,10 @@ public struct MultiFoodReviewSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                .stroke(isSelected ? AppColors.accentSage : Color.clear, lineWidth: 2)
+                .stroke(
+                    isSelected ? AppColors.accentSage : (region.wrappedValue.isLowConfidenceWarning ? AppColors.calorieGold.opacity(0.8) : Color.clear),
+                    lineWidth: isSelected ? 2.5 : (region.wrappedValue.isLowConfidenceWarning ? 1.5 : 0)
+                )
         )
         .onTapGesture {
             selectedRegionId = region.wrappedValue.id

@@ -57,7 +57,7 @@ public struct SuggestionCardView: View {
             // 2. Dish Name, Category & Serving
             VStack(alignment: .leading, spacing: 3) {
                 Text(suggestion.displayName)
-                    .font(.system(size: 17, weight: .bold, design: .serif))
+                    .font(.system(size: 17, weight: .bold, design: .default))
                     .foregroundColor(AppColors.textPrimary)
                     .lineLimit(2)
 

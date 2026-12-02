@@ -47,26 +47,34 @@ public struct HomeView: View {
     public var body: some View {
         NavigationStack {
             ZStack(alignment: .top) {
-                // Background Botanical Wallpaper (Image 4)
-                Image("botanical_wallpaper")
-                    .resizable()
-                    .scaledToFill()
+                // Background Botanical Wallpaper (Constrained to viewport)
+                Color.clear
+                    .overlay {
+                        Image("botanical_wallpaper")
+                            .resizable()
+                            .scaledToFill()
+                    }
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
 
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        // 0. BRAND HEADER (Matching reference top bar layout)
-                        BrandHeader(
-                            onOpenSettings: onOpenSettings,
-                            onOpenFoodExplorer: {
-                                if let onOpenFoodExplorer {
-                                    onOpenFoodExplorer()
-                                } else {
-                                    showingFoodExplorer = true
-                                }
+                VStack(spacing: 0) {
+                    // 0. FIXED BRAND HEADER (Pinned at top like Diary & Profile)
+                    BrandHeader(
+                        onOpenSettings: onOpenSettings,
+                        onOpenFoodExplorer: {
+                            if let onOpenFoodExplorer {
+                                onOpenFoodExplorer()
+                            } else {
+                                showingFoodExplorer = true
                             }
-                        )
+                        }
+                    )
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
+                    .padding(.top, 8)
+                    .padding(.bottom, 8)
+
+                    ScrollView(showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 14) {
 
                         switch viewModel.state {
                         case .idle, .loading:
@@ -136,10 +144,11 @@ public struct HomeView: View {
                             )
                         }
                     }
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 52)
+                    .padding(.top, 4)
                     .padding(.bottom, 160) // Extra generous clearance so weekly chart never touches tab bar
+                }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -234,12 +243,12 @@ private struct BrandHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             // Leaf Brand Mark & NutriLens Title
-            HStack(spacing: 7) {
-                NutriLensBrandMark(size: 26)
+            HStack(spacing: 8) {
+                NutriLensBrandMark(size: 28)
 
                 Text("NutriLens")
-                    .font(.system(size: 21, weight: .bold, design: .rounded))
-                    .foregroundColor(Color(red: 0.08, green: 0.24, blue: 0.16)) // Dark forest green
+                    .font(AppTypography.screenTitle)
+                    .foregroundColor(AppColors.textPrimary)
             }
 
             Spacer()

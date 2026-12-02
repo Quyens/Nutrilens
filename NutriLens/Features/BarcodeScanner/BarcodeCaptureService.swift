@@ -96,6 +96,14 @@ public final class BarcodeCaptureService: NSObject, ObservableObject, BarcodeCap
             return false
         }
 
+        let currentStatus = AVCaptureDevice.authorizationStatus(for: .video)
+        if currentStatus == .authorized {
+            permissionState = .authorized
+            configureSessionIfNeeded()
+            startScanning()
+            return true
+        }
+
         let granted = await AVCaptureDevice.requestAccess(for: .video)
         if granted {
             permissionState = .authorized

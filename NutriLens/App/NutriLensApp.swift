@@ -15,9 +15,11 @@ struct NutriLensApp: App {
     private let swiftDataStack = SwiftDataStack.shared
 
     init() {
-        // Detect if running under XCTest
-        let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        if isRunningTests {
+        // Detect if running under XCTest (unless live E2E explicitly requested)
+        let env = ProcessInfo.processInfo.environment
+        let isRunningTests = env["XCTestConfigurationFilePath"] != nil
+        let forceLiveE2E = env["NUTRILENS_E2E_LIVE"] == "1"
+        if isRunningTests && !forceLiveE2E {
             _environment = StateObject(wrappedValue: AppEnvironment.mock())
         } else {
             _environment = StateObject(wrappedValue: AppEnvironment.live())
@@ -46,6 +48,10 @@ struct NutriLensApp: App {
                 if let profile = try? await environment.userRepository.getUserProfile() {
                     isOnboardingCompleted = profile.isOnboardingCompleted
                 }
+            }
+            .onOpenURL { url in
+                guard let client = environment.supabaseClientProvider.client else { return }
+                client.auth.handle(url)
             }
         }
         .modelContainer(swiftDataStack.container)

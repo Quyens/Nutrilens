@@ -64,19 +64,22 @@ public struct ProfileView: View {
     public var body: some View {
         NavigationStack {
             ZStack(alignment: .top) {
-                // MARK: - Full Botanical Wallpaper (Matching HomeView)
-                Image("botanical_wallpaper")
-                    .resizable()
-                    .scaledToFill()
+                // MARK: - Full Botanical Wallpaper (Constrained to viewport so it never widens ZStack)
+                Color.clear
+                    .overlay {
+                        Image("botanical_wallpaper")
+                            .resizable()
+                            .scaledToFill()
+                    }
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
 
                 VStack(spacing: 0) {
-                    // MARK: - 0. Custom Top Bar (Safe below Dynamic Island)
+                    // MARK: - 0. Custom Top Bar (Aligned with other tabs inside safe area)
                     customTopBar
                         .padding(.horizontal, AppSpacing.screenHorizontal)
-                        .padding(.top, 52)
-                        .padding(.bottom, 6)
+                        .padding(.top, 8)
+                        .padding(.bottom, 8)
 
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: 14) {
@@ -160,22 +163,15 @@ public struct ProfileView: View {
     // MARK: - Subviews
 
     private var customTopBar: some View {
-        HStack {
-            HStack(spacing: 8) {
-                ZStack {
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: 36, height: 36)
-                        .shadow(color: Color.black.opacity(0.06), radius: 6, x: 0, y: 2)
-
-                    Image(systemName: "leaf.fill")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundColor(AppColors.primary)
-                }
-
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Hồ sơ")
-                    .font(.system(size: 24, weight: .bold, design: .serif))
+                    .font(AppTypography.screenTitle)
                     .foregroundColor(AppColors.textPrimary)
+
+                Text("Tài khoản & mục tiêu dinh dưỡng")
+                    .font(AppTypography.subheadline)
+                    .foregroundColor(AppColors.textSecondary)
             }
 
             Spacer()
@@ -248,9 +244,10 @@ public struct ProfileView: View {
                     }
 
                     Text("Đăng nhập để đồng bộ dinh dưỡng & quản lý tài khoản")
-                        .font(.system(size: 11))
+                        .font(.system(size: 11.5))
                         .foregroundColor(AppColors.textSecondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer()

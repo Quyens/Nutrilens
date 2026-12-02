@@ -12,6 +12,7 @@ import SwiftUI
 public struct MultiFoodBoundingBoxOverlayView: View {
     public let regions: [DetectedFoodRegion]
     public let selectedRegionId: UUID?
+    public let imageSize: CGSize?
     public let onSelectRegion: (UUID) -> Void
     public let onDeleteRegion: (UUID) -> Void
     public let onAddRegion: ((BoundingBox) -> Void)?
@@ -23,12 +24,14 @@ public struct MultiFoodBoundingBoxOverlayView: View {
     public init(
         regions: [DetectedFoodRegion],
         selectedRegionId: UUID?,
+        imageSize: CGSize? = nil,
         onSelectRegion: @escaping (UUID) -> Void,
         onDeleteRegion: @escaping (UUID) -> Void,
         onAddRegion: ((BoundingBox) -> Void)? = nil
     ) {
         self.regions = regions
         self.selectedRegionId = selectedRegionId
+        self.imageSize = imageSize
         self.onSelectRegion = onSelectRegion
         self.onDeleteRegion = onDeleteRegion
         self.onAddRegion = onAddRegion
@@ -37,6 +40,12 @@ public struct MultiFoodBoundingBoxOverlayView: View {
     public var body: some View {
         GeometryReader { geometry in
             let viewSize = geometry.size
+            let contentRect: CGRect = {
+                if let imageSize = imageSize, imageSize.width > 0, imageSize.height > 0 {
+                    return BoundingBoxUtils.aspectFitRect(imageSize: imageSize, in: viewSize)
+                }
+                return CGRect(origin: .zero, size: viewSize)
+            }()
 
             ZStack(alignment: .topLeading) {
                 // Background gesture canvas for drawing new regions
@@ -67,9 +76,9 @@ public struct MultiFoodBoundingBoxOverlayView: View {
                                 let width = abs(end.x - start.x)
                                 let height = abs(end.y - start.y)
 
-                                if width > 30 && height > 30 && viewSize.width > 0 && viewSize.height > 0 {
+                                if width > 25 && height > 25 && contentRect.width > 0 && contentRect.height > 0 {
                                     let drawnRect = CGRect(x: minX, y: minY, width: width, height: height)
-                                    let normBox = BoundingBoxUtils.viewRectToNormalized(rect: drawnRect, viewSize: viewSize)
+                                    let normBox = BoundingBoxUtils.viewRectToNormalized(rect: drawnRect, in: contentRect)
                                     onAddRegion?(normBox)
                                 }
 
@@ -98,20 +107,31 @@ public struct MultiFoodBoundingBoxOverlayView: View {
                 // Render each detected food region
                 ForEach(regions) { region in
                     let isSelected = region.id == selectedRegionId
-                    let rect = BoundingBoxUtils.normalizedToViewRect(box: region.boundingBox, viewSize: viewSize)
+                    let rect = BoundingBoxUtils.normalizedToViewRect(box: region.boundingBox, in: contentRect)
+                    let strokeColor: Color = {
+                        if isSelected {
+                            return AppColors.accentSage
+                        } else if region.isLowConfidenceWarning {
+                            return AppColors.calorieGold
+                        } else {
+                            return Color.white.opacity(0.85)
+                        }
+                    }()
 
                     ZStack(alignment: .topLeading) {
                         // Bounding Box Rectangle
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .stroke(
-                                isSelected ? AppColors.accentSage : Color.white.opacity(0.85),
-                                lineWidth: isSelected ? 3 : 1.5
+                                strokeColor,
+                                lineWidth: isSelected ? 3.0 : (region.isLowConfidenceWarning ? 2.0 : 1.5)
                             )
                             .background(
-                                (isSelected ? AppColors.accentSage.opacity(0.18) : Color.black.opacity(0.08))
+                                isSelected ? AppColors.accentSage.opacity(0.18) :
+                                (region.isLowConfidenceWarning ? AppColors.calorieGold.opacity(0.10) : Color.black.opacity(0.08))
                             )
                             .shadow(
-                                color: isSelected ? AppColors.accentSage.opacity(0.6) : Color.black.opacity(0.4),
+                                color: isSelected ? AppColors.accentSage.opacity(0.6) :
+                                (region.isLowConfidenceWarning ? AppColors.calorieGold.opacity(0.4) : Color.black.opacity(0.4)),
                                 radius: isSelected ? 8 : 2
                             )
 
@@ -133,6 +153,20 @@ public struct MultiFoodBoundingBoxOverlayView: View {
                                     .background(Color.black.opacity(0.4))
                                     .clipShape(Capsule())
 
+                                if region.isLowConfidenceWarning {
+                                    HStack(spacing: 2) {
+                                        Image(systemName: "exclamationmark.triangle.fill")
+                                            .font(.system(size: 7))
+                                        Text("Cần kiểm tra")
+                                            .font(.system(size: 8, weight: .bold))
+                                    }
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1.5)
+                                    .background(AppColors.calorieGold)
+                                    .clipShape(Capsule())
+                                }
+
                                 Spacer(minLength: 0)
 
                                 // Delete handle
@@ -150,7 +184,8 @@ public struct MultiFoodBoundingBoxOverlayView: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
                             .background(
-                                isSelected ? AppColors.forestGreen : Color.black.opacity(0.75)
+                                isSelected ? AppColors.forestGreen :
+                                (region.isLowConfidenceWarning ? Color(red: 0.35, green: 0.25, blue: 0.05).opacity(0.9) : Color.black.opacity(0.75))
                             )
                             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             .offset(y: -22)

@@ -69,10 +69,13 @@ public struct MainTabView: View {
 
     public var body: some View {
         ZStack(alignment: .bottom) {
-            // Global Botanical Wallpaper Background (Image 4 across all screens)
-            Image("botanical_wallpaper")
-                .resizable()
-                .scaledToFill()
+            // Global Botanical Wallpaper Background (Constrained to viewport)
+            Color.clear
+                .overlay {
+                    Image("botanical_wallpaper")
+                        .resizable()
+                        .scaledToFill()
+                }
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
@@ -122,16 +125,12 @@ public struct MainTabView: View {
 
                 case .history:
                     MealHistoryView(
-                        viewModel: MealHistoryViewModel(
-                            getMealHistoryUseCase: environment.getMealHistoryUseCase
-                        )
+                        viewModel: environment.makeMealHistoryViewModel()
                     )
 
                 case .stats:
                     NutritionAnalyticsView(
-                        viewModel: NutritionAnalyticsViewModel(
-                            getNutritionAnalyticsUseCase: environment.getNutritionAnalyticsUseCase
-                        ),
+                        viewModel: environment.makeNutritionAnalyticsViewModel(),
                         onNavigateToLog: {
                             isPresentingManualLog = true
                         },

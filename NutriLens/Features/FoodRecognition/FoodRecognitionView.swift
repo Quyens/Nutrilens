@@ -272,19 +272,48 @@ public struct FoodRecognitionView: View {
                     }
 
                 // If running in simulator or camera denied, show helper text
-                if !cameraService.isCameraAvailable || cameraService.permissionState == .denied {
+                if !cameraService.isCameraAvailable || cameraService.permissionState == .denied || cameraService.permissionState == .restricted {
                     VStack(spacing: 8) {
-                        Image(systemName: "camera.viewfinder")
+                        Image(systemName: (cameraService.permissionState == .denied || cameraService.permissionState == .restricted) ? "camera.badge.ellipsis" : "camera.viewfinder")
                             .font(.system(size: 32, weight: .light))
                             .foregroundColor(AppColors.accentSage.opacity(0.85))
 
-                        Text("Đặt món ăn vào khung hình")
-                            .font(AppTypography.captionBold)
-                            .foregroundColor(.white)
+                        if cameraService.permissionState == .denied || cameraService.permissionState == .restricted {
+                            Text("Chưa cấp quyền Camera")
+                                .font(AppTypography.captionBold)
+                                .foregroundColor(.white)
 
-                        Text("Chụp hoặc chọn ảnh từ thư viện")
-                            .font(.system(size: 11, weight: .regular))
-                            .foregroundColor(Color.white.opacity(0.65))
+                            Text("NutriLens cần quyền truy cập Camera để nhận diện món ăn.")
+                                .font(.system(size: 11, weight: .regular))
+                                .foregroundColor(Color.white.opacity(0.75))
+                                .multilineTextAlignment(.center)
+
+                            Button {
+                                cameraService.openSettings()
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "gearshape.fill")
+                                        .font(.system(size: 11))
+                                    Text("Mở Cài đặt")
+                                        .font(AppTypography.captionBold)
+                                }
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 7)
+                                .background(AppColors.forestGreen)
+                                .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.top, 4)
+                        } else {
+                            Text("Đặt món ăn vào khung hình")
+                                .font(AppTypography.captionBold)
+                                .foregroundColor(.white)
+
+                            Text("Chụp hoặc chọn ảnh từ thư viện")
+                                .font(.system(size: 11, weight: .regular))
+                                .foregroundColor(Color.white.opacity(0.65))
+                        }
                     }
                     .padding()
                 }
@@ -318,6 +347,33 @@ public struct FoodRecognitionView: View {
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
+                        // Quick multi-food sample for Simulator / Demo
+                        Button {
+                            Task {
+                                if let img = UIImage(named: "banh_mi_photo"),
+                                   let data = img.jpegData(compressionQuality: 0.9) {
+                                    viewModel.isMultiFoodMode = true
+                                    await viewModel.analyzeImage(data: data, uiImage: img)
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "square.grid.2x2.fill")
+                                    .font(.system(size: 10))
+                                Text("Thử Đa Món (AI)")
+                                    .font(.system(size: 11, weight: .bold))
+                            }
+                            .foregroundColor(AppColors.accentSage)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(AppColors.primaryGreen.opacity(0.2))
+                            .clipShape(Capsule())
+                            .overlay(
+                                Capsule().stroke(AppColors.accentSage.opacity(0.4), lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+
                         ForEach(VietnameseNutritionDatabase.sampleDishes) { dish in
                             Button {
                                 Task {
@@ -384,23 +440,34 @@ public struct FoodRecognitionView: View {
                     UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
                     #endif
 
-                    if cameraService.isCameraAvailable && cameraService.isSessionRunning {
+                    if cameraService.isCameraAvailable && (cameraService.permissionState == .authorized || cameraService.permissionState == .notDetermined) {
                         Task {
                             do {
                                 let (image, data) = try await cameraService.capturePhoto()
                                 await viewModel.analyzeImage(data: data, uiImage: image)
                             } catch {
-                                // Fallback to sample dish if hardware capture fails
+                                // Fallback to sample dish if hardware capture fails or on cancel
                                 if let sample = VietnameseNutritionDatabase.sampleDishes.first {
                                     await viewModel.selectSampleDish(sample)
                                 }
                             }
                         }
                     } else {
-                        // On simulator or camera unavailable, trigger default sample dish scan
-                        if let sample = VietnameseNutritionDatabase.sampleDishes.first {
+                        // On simulator or camera unavailable:
+                        if viewModel.isMultiFoodMode {
                             Task {
-                                await viewModel.selectSampleDish(sample)
+                                if let img = UIImage(named: "banh_mi_photo"),
+                                   let data = img.jpegData(compressionQuality: 0.9) {
+                                    await viewModel.analyzeImage(data: data, uiImage: img)
+                                } else if let sample = VietnameseNutritionDatabase.sampleDishes.first {
+                                    await viewModel.selectSampleDish(sample)
+                                }
+                            }
+                        } else {
+                            if let sample = VietnameseNutritionDatabase.sampleDishes.first {
+                                Task {
+                                    await viewModel.selectSampleDish(sample)
+                                }
                             }
                         }
                     }
@@ -544,11 +611,105 @@ public struct FoodRecognitionView: View {
 
     private var recognitionResultView: some View {
         Group {
-            if viewModel.isMultiFoodResult && !viewModel.detectedRegions.isEmpty {
-                multiFoodResultView
+            if viewModel.isMultiFoodResult {
+                if viewModel.detectedRegions.isEmpty {
+                    multiFoodEmptyResultView
+                } else {
+                    multiFoodResultView
+                }
             } else {
                 singleFoodRecognitionResultView
             }
+        }
+    }
+
+    private var multiFoodEmptyResultView: some View {
+        VStack(spacing: AppSpacing.md) {
+            // Header with Back button
+            HStack {
+                Button {
+                    viewModel.retake()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Chụp lại")
+                    }
+                    .font(AppTypography.captionBold)
+                    .foregroundColor(AppColors.accentSage)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.white.opacity(0.12))
+                    .clipShape(Capsule())
+                }
+
+                Spacer()
+
+                Text("Chưa có món ăn")
+                    .font(AppTypography.subheadlineBold)
+                    .foregroundColor(.white)
+
+                Spacer()
+
+                Color.clear.frame(width: 70, height: 32)
+            }
+            .padding(.horizontal, AppSpacing.screenHorizontal)
+            .padding(.top, 54)
+
+            // Original image remains visible
+            if let image = viewModel.capturedImage {
+                ZStack {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxHeight: 260)
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
+
+                    MultiFoodBoundingBoxOverlayView(
+                        regions: [],
+                        selectedRegionId: nil,
+                        imageSize: image.size,
+                        onSelectRegion: { _ in },
+                        onDeleteRegion: { _ in },
+                        onAddRegion: { box in
+                            viewModel.addManualRegion(box: box)
+                        }
+                    )
+                    .frame(maxHeight: 260)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
+                }
+                .padding(.horizontal, AppSpacing.screenHorizontal)
+            }
+
+            VStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: "hand.draw.fill")
+                        .foregroundColor(AppColors.calorieGold)
+                    Text("Kéo vẽ trên ảnh để khoanh vùng món ăn")
+                        .font(AppTypography.subheadlineBold)
+                        .foregroundColor(.white)
+                }
+
+                Text("Hoặc chạm 'Thêm món thủ công' để chọn món ăn từ danh mục dinh dưỡng Việt Nam.")
+                    .font(AppTypography.caption)
+                    .foregroundColor(Color.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, AppSpacing.md)
+            }
+            .padding(.vertical, 8)
+
+            Spacer()
+
+            VStack(spacing: AppSpacing.sm) {
+                PrimaryButton("Thêm món thủ công", icon: "plus.circle.fill") {
+                    viewModel.addManualRegion(box: BoundingBox(x: 0.15, y: 0.15, width: 0.7, height: 0.7))
+                }
+
+                SecondaryButton("Chụp lại ảnh khác", icon: "camera.viewfinder") {
+                    viewModel.retake()
+                }
+            }
+            .padding(.horizontal, AppSpacing.screenHorizontal)
+            .padding(.bottom, 110)
         }
     }
 
@@ -582,7 +743,7 @@ public struct FoodRecognitionView: View {
                 Color.clear.frame(width: 70, height: 32)
             }
             .padding(.horizontal, AppSpacing.screenHorizontal)
-            .padding(.top, 54)
+            .padding(.top, 8)
             .padding(.bottom, 8)
 
             // Image with interactive bounding box overlay
@@ -597,6 +758,7 @@ public struct FoodRecognitionView: View {
                     MultiFoodBoundingBoxOverlayView(
                         regions: viewModel.detectedRegions,
                         selectedRegionId: viewModel.selectedRegionId,
+                        imageSize: image.size,
                         onSelectRegion: { id in
                             viewModel.selectRegion(id: id)
                         },
@@ -617,6 +779,7 @@ public struct FoodRecognitionView: View {
             MultiFoodReviewSheet(
                 regions: $viewModel.detectedRegions,
                 selectedRegionId: $viewModel.selectedRegionId,
+                isSaving: viewModel.isSavingMeal,
                 onAddManualRegion: {
                     viewModel.addManualRegion(box: BoundingBox(x: 0.2, y: 0.2, width: 0.6, height: 0.6))
                 },
@@ -638,6 +801,9 @@ public struct FoodRecognitionView: View {
                 onEditDish: { region in
                     viewModel.regionBeingEdited = region
                     viewModel.isPresentingDishPicker = true
+                },
+                onDeleteRegion: { id in
+                    viewModel.deleteRegion(id: id)
                 }
             )
         }

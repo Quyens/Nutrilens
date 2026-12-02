@@ -162,7 +162,7 @@ public struct SmartSuggestionsView: View {
             Spacer()
 
             Text("Gợi ý món ăn")
-                .font(.system(size: 17, weight: .bold, design: .serif))
+                .font(.system(size: 17, weight: .bold, design: .default))
                 .foregroundColor(Color(red: 0.08, green: 0.22, blue: 0.15))
 
             Spacer()
@@ -247,7 +247,7 @@ public struct SmartSuggestionsView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("Gợi ý dành cho bạn")
-                    .font(.system(size: 18, weight: .bold, design: .serif))
+                    .font(.system(size: 18, weight: .bold, design: .default))
                     .foregroundColor(AppColors.textPrimary)
                 Text("Khám phá món ngon phù hợp với sở thích, cân đối đa lượng và thực đơn tuần")
                     .font(.system(size: 12))

@@ -1,1 +1,0 @@
-review_id,batch_id,box_uid,split,stem,image_filename,box_index,original_class_name,original_coords,corrected_class_name,corrected_coords,is_ambiguous,flagged_reason,provenance_source,license_status,reviewer_id,review_timestamp,correction_reason,final_review_status

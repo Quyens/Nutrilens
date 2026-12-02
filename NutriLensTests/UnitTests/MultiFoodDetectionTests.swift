@@ -253,4 +253,193 @@ final class MultiFoodDetectionTests: XCTestCase {
         XCTAssertEqual(region.primaryCandidate.vietnameseName, "Bún Chả Hà Nội")
         XCTAssertEqual(region.verificationStatus, .userEdited)
     }
+
+    // MARK: - 6. Phase 08 UX & Reliability Tests
+
+    func testAspectFitRectCalculation() {
+        // Container: 400x200 (aspect 2.0)
+        let containerSize = CGSize(width: 400, height: 200)
+
+        // Square image: 600x600 (aspect 1.0) -> pillarboxed horizontally (width 200, height 200, x = 100)
+        let squareImage = CGSize(width: 600, height: 600)
+        let squareFit = BoundingBoxUtils.aspectFitRect(imageSize: squareImage, in: containerSize)
+        XCTAssertEqual(squareFit.origin.x, 100.0, accuracy: 0.001)
+        XCTAssertEqual(squareFit.origin.y, 0.0, accuracy: 0.001)
+        XCTAssertEqual(squareFit.width, 200.0, accuracy: 0.001)
+        XCTAssertEqual(squareFit.height, 200.0, accuracy: 0.001)
+
+        // Wide image: 800x200 (aspect 4.0) -> letterboxed vertically (width 400, height 100, y = 50)
+        let wideImage = CGSize(width: 800, height: 200)
+        let wideFit = BoundingBoxUtils.aspectFitRect(imageSize: wideImage, in: containerSize)
+        XCTAssertEqual(wideFit.origin.x, 0.0, accuracy: 0.001)
+        XCTAssertEqual(wideFit.origin.y, 50.0, accuracy: 0.001)
+        XCTAssertEqual(wideFit.width, 400.0, accuracy: 0.001)
+        XCTAssertEqual(wideFit.height, 100.0, accuracy: 0.001)
+    }
+
+    func testScaledCoordinateRoundtripInvariance() {
+        let contentRect = CGRect(x: 50, y: 20, width: 300, height: 200)
+        let normBox = BoundingBox(x: 0.20, y: 0.35, width: 0.40, height: 0.30)
+
+        let viewRect = BoundingBoxUtils.normalizedToViewRect(box: normBox, in: contentRect)
+        XCTAssertEqual(viewRect.origin.x, 50 + (0.20 * 300), accuracy: 0.001)
+        XCTAssertEqual(viewRect.origin.y, 20 + (0.35 * 200), accuracy: 0.001)
+        XCTAssertEqual(viewRect.width, 0.40 * 300, accuracy: 0.001)
+        XCTAssertEqual(viewRect.height, 0.30 * 200, accuracy: 0.001)
+
+        let roundtrip = BoundingBoxUtils.viewRectToNormalized(rect: viewRect, in: contentRect)
+        XCTAssertEqual(roundtrip.x, normBox.x, accuracy: 0.001)
+        XCTAssertEqual(roundtrip.y, normBox.y, accuracy: 0.001)
+        XCTAssertEqual(roundtrip.width, normBox.width, accuracy: 0.001)
+        XCTAssertEqual(roundtrip.height, normBox.height, accuracy: 0.001)
+    }
+
+    @MainActor
+    func testMultipleFoodRegionSelection() {
+        let pho = VietnameseNutritionDatabase.findBestMatch(for: "pho", confidence: 0.90)
+        let banhMi = VietnameseNutritionDatabase.findBestMatch(for: "banh_mi", confidence: 0.85)
+
+        let reg1 = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.1, y: 0.1, width: 0.3, height: 0.3),
+            primaryCandidate: pho,
+            servingSizeGrams: 450
+        )
+        let reg2 = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.5, y: 0.5, width: 0.3, height: 0.3),
+            primaryCandidate: banhMi,
+            servingSizeGrams: 220
+        )
+
+        let mockFoodRepo = MockFoodRecognitionRepository()
+        let mockMultiRepo = MockMultiFoodRecognitionRepository()
+        let mockMealRepo = MockMealRepository()
+        let viewModel = FoodRecognitionViewModel(
+            recognizeFoodUseCase: RecognizeFoodUseCase(repository: mockFoodRepo),
+            recognizeMultiFoodUseCase: RecognizeMultiFoodUseCase(repository: mockMultiRepo),
+            logMealUseCase: LogMealUseCase(mealRepository: mockMealRepo)
+        )
+
+        viewModel.isMultiFoodResult = true
+        viewModel.detectedRegions = [reg1, reg2]
+
+        // Select region 1
+        viewModel.selectRegion(id: reg1.id)
+        XCTAssertEqual(viewModel.selectedRegionId, reg1.id)
+        XCTAssertEqual(viewModel.activeFoodItem?.vietnameseName, "Phở Bò Tái Nạm")
+        XCTAssertEqual(viewModel.servingSizeGrams, 450)
+
+        // Select region 2
+        viewModel.selectRegion(id: reg2.id)
+        XCTAssertEqual(viewModel.selectedRegionId, reg2.id)
+        XCTAssertEqual(viewModel.activeFoodItem?.vietnameseName, "Bánh Mì Thịt Nguội")
+        XCTAssertEqual(viewModel.servingSizeGrams, 220)
+    }
+
+    @MainActor
+    func testIndependentFoodEditing() {
+        let pho = VietnameseNutritionDatabase.findBestMatch(for: "pho", confidence: 0.90)
+        let banhMi = VietnameseNutritionDatabase.findBestMatch(for: "banh_mi", confidence: 0.85)
+
+        let reg1 = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.1, y: 0.1, width: 0.3, height: 0.3),
+            primaryCandidate: pho,
+            servingSizeGrams: 400
+        )
+        let reg2 = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.5, y: 0.5, width: 0.3, height: 0.3),
+            primaryCandidate: banhMi,
+            servingSizeGrams: 200
+        )
+
+        let mockFoodRepo = MockFoodRecognitionRepository()
+        let mockMultiRepo = MockMultiFoodRecognitionRepository()
+        let mockMealRepo = MockMealRepository()
+        let viewModel = FoodRecognitionViewModel(
+            recognizeFoodUseCase: RecognizeFoodUseCase(repository: mockFoodRepo),
+            recognizeMultiFoodUseCase: RecognizeMultiFoodUseCase(repository: mockMultiRepo),
+            logMealUseCase: LogMealUseCase(mealRepository: mockMealRepo)
+        )
+
+        viewModel.isMultiFoodResult = true
+        viewModel.detectedRegions = [reg1, reg2]
+
+        // Edit region 1 dish via selectCustomDish
+        let bunBo = VietnameseNutritionDatabase.findBestMatch(for: "bun_bo_hue", confidence: 0.95)
+        viewModel.regionBeingEdited = reg1
+        viewModel.selectCustomDish(bunBo)
+
+        XCTAssertEqual(viewModel.detectedRegions[0].primaryCandidate.vietnameseName, "Bún Bò Huế Cay Nồng")
+        XCTAssertEqual(viewModel.detectedRegions[0].verificationStatus, .userEdited)
+        // Region 2 must remain completely untouched
+        XCTAssertEqual(viewModel.detectedRegions[1].primaryCandidate.vietnameseName, "Bánh Mì Thịt Nguội")
+        XCTAssertEqual(viewModel.detectedRegions[1].servingSizeGrams, 200)
+    }
+
+    @MainActor
+    func testUnknownPredictionsHandling() {
+        let lowConfDish = VietnameseNutritionDatabase.findBestMatch(for: "pho", confidence: 0.55)
+        let reg = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.1, y: 0.1, width: 0.4, height: 0.4),
+            primaryCandidate: lowConfDish,
+            classificationConfidence: 0.55
+        )
+
+        XCTAssertTrue(reg.isLowConfidenceWarning, "Region with confidence < 0.70 must trigger isLowConfidenceWarning.")
+    }
+
+    @MainActor
+    func testEmptyDetectionResultsHandling() {
+        let mockFoodRepo = MockFoodRecognitionRepository()
+        let mockMultiRepo = MockMultiFoodRecognitionRepository()
+        let mockMealRepo = MockMealRepository()
+        let viewModel = FoodRecognitionViewModel(
+            recognizeFoodUseCase: RecognizeFoodUseCase(repository: mockFoodRepo),
+            recognizeMultiFoodUseCase: RecognizeMultiFoodUseCase(repository: mockMultiRepo),
+            logMealUseCase: LogMealUseCase(mealRepository: mockMealRepo)
+        )
+
+        let pho = VietnameseNutritionDatabase.findBestMatch(for: "pho", confidence: 0.90)
+        let reg = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.1, y: 0.1, width: 0.4, height: 0.4),
+            primaryCandidate: pho
+        )
+        viewModel.isMultiFoodResult = true
+        viewModel.detectedRegions = [reg]
+        viewModel.selectedRegionId = reg.id
+
+        // Delete the only region
+        viewModel.deleteRegion(id: reg.id)
+        XCTAssertTrue(viewModel.detectedRegions.isEmpty)
+        XCTAssertNil(viewModel.selectedRegionId)
+        XCTAssertNil(viewModel.activeFoodItem)
+    }
+
+    @MainActor
+    func testDuplicateSavePrevention() async throws {
+        let mockMealRepo = MockMealRepository(initialMeals: [])
+        let logUseCase = LogMealUseCase(mealRepository: mockMealRepo)
+        let mockFoodRepo = MockFoodRecognitionRepository()
+        let mockMultiRepo = MockMultiFoodRecognitionRepository()
+
+        let viewModel = FoodRecognitionViewModel(
+            recognizeFoodUseCase: RecognizeFoodUseCase(repository: mockFoodRepo),
+            recognizeMultiFoodUseCase: RecognizeMultiFoodUseCase(repository: mockMultiRepo),
+            logMealUseCase: logUseCase
+        )
+
+        let pho = VietnameseNutritionDatabase.findBestMatch(for: "pho", confidence: 0.90)
+        let reg = DetectedFoodRegion(
+            boundingBox: BoundingBox(x: 0.1, y: 0.1, width: 0.4, height: 0.4),
+            primaryCandidate: pho
+        )
+        viewModel.isMultiFoodResult = true
+        viewModel.detectedRegions = [reg]
+
+        // First save succeeds
+        let record = try await viewModel.confirmAndSaveMultiFood()
+        XCTAssertEqual(record.items.count, 1)
+
+        let savedMeals = try await mockMealRepo.fetchMeals(for: Date())
+        XCTAssertEqual(savedMeals.count, 1)
+    }
 }

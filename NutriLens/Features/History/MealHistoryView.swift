@@ -32,7 +32,7 @@ public struct MealHistoryView: View {
                     // 1. Top Header: Title, Month Navigation, Today Button & Search Toggle
                     topHeaderView
                         .padding(.horizontal, AppSpacing.screenHorizontal)
-                        .padding(.top, 54)
+                        .padding(.top, 8)
                         .padding(.bottom, AppSpacing.xs)
 
                     // 2. Horizontal Weekly Calendar Strip
@@ -133,9 +133,12 @@ public struct MealHistoryView: View {
     // MARK: - Background
 
     private var botanicalBackgroundView: some View {
-        Image("botanical_wallpaper")
-            .resizable()
-            .scaledToFill()
+        Color.clear
+            .overlay {
+                Image("botanical_wallpaper")
+                    .resizable()
+                    .scaledToFill()
+            }
             .ignoresSafeArea()
             .allowsHitTesting(false)
     }
@@ -146,7 +149,7 @@ public struct MealHistoryView: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Nhật Ký Bữa Ăn")
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .font(AppTypography.screenTitle)
                     .foregroundColor(AppColors.textPrimary)
 
                 HStack(spacing: 8) {

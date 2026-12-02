@@ -33,6 +33,7 @@ public final class CameraService: NSObject, ObservableObject {
 
     public let session = AVCaptureSession()
     private let photoOutput = AVCapturePhotoOutput()
+    private let sessionQueue = DispatchQueue(label: "com.nutrilens.camera.sessionQueue")
     private var photoContinuation: CheckedContinuation<(UIImage, Data), Error>?
 
     public var isCameraAvailable: Bool {
@@ -75,11 +76,17 @@ public final class CameraService: NSObject, ObservableObject {
             return false
         }
 
+        let currentStatus = AVCaptureDevice.authorizationStatus(for: .video)
+        if currentStatus == .authorized {
+            permissionState = .authorized
+            configureSessionIfNeeded()
+            return true
+        }
+
         let granted = await AVCaptureDevice.requestAccess(for: .video)
         if granted {
             permissionState = .authorized
             configureSessionIfNeeded()
-            startSession()
         } else {
             permissionState = .denied
         }
@@ -96,53 +103,77 @@ public final class CameraService: NSObject, ObservableObject {
 
     public func configureSessionIfNeeded() {
         guard isCameraAvailable, permissionState == .authorized else { return }
-        guard session.inputs.isEmpty else { return }
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            guard self.session.inputs.isEmpty else { return }
 
-        session.beginConfiguration()
-        session.sessionPreset = .photo
+            self.session.beginConfiguration()
+            self.session.sessionPreset = .photo
 
-        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
-              let input = try? AVCaptureDeviceInput(device: device),
-              session.canAddInput(input) else {
-            session.commitConfiguration()
-            errorMessage = "Không thể khởi tạo đầu vào Camera."
-            return
+            guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
+                  let input = try? AVCaptureDeviceInput(device: device),
+                  self.session.canAddInput(input) else {
+                self.session.commitConfiguration()
+                Task { @MainActor in
+                    self.errorMessage = "Không thể khởi tạo đầu vào Camera."
+                }
+                return
+            }
+
+            self.session.addInput(input)
+
+            if self.session.canAddOutput(self.photoOutput) {
+                self.session.addOutput(self.photoOutput)
+                self.photoOutput.maxPhotoQualityPrioritization = .balanced
+            }
+
+            self.session.commitConfiguration()
         }
-
-        session.addInput(input)
-
-        if session.canAddOutput(photoOutput) {
-            session.addOutput(photoOutput)
-            photoOutput.maxPhotoQualityPrioritization = .balanced
-        }
-
-        session.commitConfiguration()
     }
 
     public func startSession() {
-        guard isCameraAvailable, permissionState == .authorized else { return }
-        guard !session.isRunning else {
-            isSessionRunning = true
+        Task {
+            await startSessionAsync()
+        }
+    }
+
+    public func startSessionAsync() async {
+        guard isCameraAvailable else {
+            permissionState = .unavailable
             return
         }
 
-        Task.detached(priority: .userInitiated) { [session] in
-            session.startRunning()
-            await MainActor.run {
-                self.isSessionRunning = session.isRunning
+        if permissionState == .notDetermined {
+            _ = await requestPermission()
+        }
+
+        guard permissionState == .authorized else { return }
+
+        configureSessionIfNeeded()
+
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            if !self.session.isRunning {
+                self.session.startRunning()
+            }
+            Task { @MainActor in
+                self.isSessionRunning = self.session.isRunning
             }
         }
     }
 
     public func stopSession() {
-        guard session.isRunning else {
-            isSessionRunning = false
-            return
-        }
+        guard isCameraAvailable else { return }
+        sessionQueue.async { [weak self] in
+            guard let self = self, self.session.isRunning else {
+                Task { @MainActor in
+                    self?.isSessionRunning = false
+                }
+                return
+            }
 
-        Task.detached(priority: .background) { [session] in
-            session.stopRunning()
-            await MainActor.run {
+            self.session.stopRunning()
+            Task { @MainActor in
                 self.isSessionRunning = false
             }
         }
@@ -152,13 +183,27 @@ public final class CameraService: NSObject, ObservableObject {
         guard isCameraAvailable else {
             throw AppError.cameraUnavailable
         }
-        guard isSessionRunning else {
+
+        if !session.isRunning {
+            await startSessionAsync()
+            var retries = 0
+            while !session.isRunning && retries < 15 {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                retries += 1
+            }
+        }
+
+        guard session.isRunning else {
             throw AppError.cameraUnavailable
         }
 
         let settings = AVCapturePhotoSettings()
         if photoOutput.supportedFlashModes.contains(.on) {
             settings.flashMode = isFlashOn ? .on : .off
+        }
+
+        if let connection = photoOutput.connection(with: .video), connection.isVideoOrientationSupported {
+            connection.videoOrientation = .portrait
         }
 
         return try await withCheckedThrowingContinuation { continuation in

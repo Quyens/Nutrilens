@@ -142,11 +142,11 @@ public struct FoodDetailView: View {
 
     // MARK: - Hero Header
     private var heroHeader: some View {
-        Image(dish.assetImageName)
-            .resizable()
-            .scaledToFill()
-            .frame(maxWidth: .infinity)
+        Color.clear
             .frame(height: 230)
+            .overlay {
+                DishThumbnailView(dish: dish)
+            }
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: AppRadius.cardLarge, style: .continuous)
@@ -179,7 +179,7 @@ public struct FoodDetailView: View {
             }
 
             Text(dish.vietnameseName)
-                .font(.system(size: 26, weight: .bold, design: .serif))
+                .font(.system(size: 26, weight: .bold, design: .default))
                 .foregroundColor(AppColors.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
 

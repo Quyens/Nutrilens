@@ -43,6 +43,41 @@ public enum BoundingBoxUtils {
         )
     }
 
+    /// Calculates the aspect-fit content frame of an image inside a container view.
+    public static func aspectFitRect(imageSize: CGSize, in containerSize: CGSize) -> CGRect {
+        guard imageSize.width > 0, imageSize.height > 0, containerSize.width > 0, containerSize.height > 0 else {
+            return CGRect(origin: .zero, size: containerSize)
+        }
+        let imageAspect = imageSize.width / imageSize.height
+        let containerAspect = containerSize.width / containerSize.height
+
+        if imageAspect > containerAspect {
+            // Limited by width (letterboxed vertically)
+            let width = containerSize.width
+            let height = width / imageAspect
+            let y = (containerSize.height - height) / 2.0
+            return CGRect(x: 0, y: y, width: width, height: height)
+        } else {
+            // Limited by height (pillarboxed horizontally)
+            let height = containerSize.height
+            let width = height * imageAspect
+            let x = (containerSize.width - width) / 2.0
+            return CGRect(x: x, y: 0, width: width, height: height)
+        }
+    }
+
+    /// Converts normalized coordinates [0..1] to pixel/point rect inside a specific content rect (e.g. aspect-fitted image frame).
+    public static func normalizedToViewRect(box: BoundingBox, in contentRect: CGRect) -> CGRect {
+        guard contentRect.width > 0, contentRect.height > 0 else { return .zero }
+        let clamped = clampNormalizedBox(box)
+        return CGRect(
+            x: contentRect.origin.x + (clamped.x * contentRect.width),
+            y: contentRect.origin.y + (clamped.y * contentRect.height),
+            width: clamped.width * contentRect.width,
+            height: clamped.height * contentRect.height
+        )
+    }
+
     /// Normalizes a view rect back to unit space [0..1].
     public static func viewRectToNormalized(rect: CGRect, viewSize: CGSize) -> BoundingBox {
         guard viewSize.width > 0, viewSize.height > 0 else {
@@ -53,6 +88,20 @@ public enum BoundingBoxUtils {
             y: rect.origin.y / viewSize.height,
             width: rect.width / viewSize.width,
             height: rect.height / viewSize.height
+        )
+        return clampNormalizedBox(norm)
+    }
+
+    /// Normalizes a view rect located within a content rect back to unit image space [0..1].
+    public static func viewRectToNormalized(rect: CGRect, in contentRect: CGRect) -> BoundingBox {
+        guard contentRect.width > 0, contentRect.height > 0 else {
+            return BoundingBox(x: 0, y: 0, width: 1, height: 1)
+        }
+        let norm = BoundingBox(
+            x: (rect.origin.x - contentRect.origin.x) / contentRect.width,
+            y: (rect.origin.y - contentRect.origin.y) / contentRect.height,
+            width: rect.width / contentRect.width,
+            height: rect.height / contentRect.height
         )
         return clampNormalizedBox(norm)
     }

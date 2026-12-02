@@ -16,7 +16,7 @@ public final class FoodRecognitionRepository: FoodRecognitionRepositoryProtocol,
     public init(
         preprocessor: ImagePreprocessorProtocol = ImagePreprocessor(),
         inferenceEngine: (any ModelInferenceProtocol)? = CoreMLFoodInferenceEngine(),
-        oodDetector: any OODDetectorProtocol = DefaultOODDetector()
+        oodDetector: any OODDetectorProtocol = DefaultOODDetector(forCustomModel: true)
     ) {
         self.preprocessor = preprocessor
         self.inferenceEngine = inferenceEngine
@@ -67,10 +67,15 @@ public final class FoodRecognitionRepository: FoodRecognitionRepositoryProtocol,
             }
         }
 
-        // If duplicate mappings reduced count, fill with top Vietnamese dishes
+        // If no authentic candidate could be mapped, treat as out-of-distribution without fabricating fallbacks
         if candidates.isEmpty {
-            let defaultPho = VietnameseNutritionDatabase.findBestMatch(for: "pho", confidence: maxConfidence)
-            candidates.append(DetectedFoodCandidate(item: defaultPho))
+            return RecognitionResult(
+                candidates: [],
+                isOutOfDistribution: true,
+                inferenceDurationSeconds: duration,
+                modelVersion: modelVer,
+                inferenceEngineName: engineDesc
+            )
         }
 
         return RecognitionResult(

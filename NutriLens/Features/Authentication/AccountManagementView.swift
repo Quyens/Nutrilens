@@ -68,7 +68,7 @@ public struct AccountManagementView: View {
                     }
                 }
                 .padding(.horizontal, AppSpacing.screenHorizontal)
-                .padding(.top, 54)
+                .padding(.top, 8)
                 .padding(.bottom, 8)
 
                 ScrollView(showsIndicators: false) {
@@ -85,6 +85,9 @@ public struct AccountManagementView: View {
 
                         // MARK: - 4. Data & Storage Management Card
                         dataAndStorageCard
+
+                        // MARK: - 4B. Cloud Synchronization Card
+                        cloudSyncCard
 
                         // MARK: - 5. Session Actions (Log Out / Switch Account)
                         sessionActionCard
@@ -143,8 +146,21 @@ public struct AccountManagementView: View {
         } message: {
             Text("Tính năng xuất báo cáo JSON / CSV đang chuẩn bị tệp. Bạn có thể lưu vào Tệp (Files) hoặc gửi qua AirDrop.")
         }
+        .confirmationDialog(
+            "Đồng bộ dữ liệu cục bộ lên tài khoản?",
+            isPresented: $viewModel.showingMigrateGuestConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Đồng bộ dữ liệu lên đám mây") {
+                Task { await viewModel.migrateGuestDataToCloud() }
+            }
+            Button("Hủy", role: .cancel) {}
+        } message: {
+            Text("Các bữa ăn, món tự tạo và công thức đã lưu cục bộ sẽ được tải lên tài khoản Supabase của bạn. Hành động này giữ nguyên dữ liệu trên máy.")
+        }
         .task {
             await viewModel.loadSession()
+            viewModel.refreshSyncState()
         }
     }
 
@@ -394,6 +410,92 @@ public struct AccountManagementView: View {
                     title: "Thiết bị hiện tại",
                     value: "iPhone (iOS 18) • Đang hoạt động"
                 )
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color.white)
+                .shadow(color: Color.black.opacity(0.04), radius: 10, x: 0, y: 3)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppColors.border, lineWidth: 1))
+    }
+
+    // MARK: - 4B. Cloud Synchronization Card
+    private var cloudSyncCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Đồng bộ đám mây (Supabase)")
+                .font(AppTypography.headline)
+                .foregroundColor(AppColors.textPrimary)
+
+            VStack(spacing: 0) {
+                AccountInfoRow(
+                    icon: "icloud.fill",
+                    title: "Trạng thái đồng bộ",
+                    value: viewModel.syncStatus.displayText
+                )
+
+                if viewModel.pendingSyncCount > 0 {
+                    Divider().padding(.vertical, 8)
+                    AccountInfoRow(
+                        icon: "arrow.triangle.2.circlepath",
+                        title: "Thay đổi chờ đồng bộ",
+                        value: "\(viewModel.pendingSyncCount) mục"
+                    )
+                }
+
+                if viewModel.isAuthenticated && !viewModel.isGuest {
+                    Divider().padding(.vertical, 8)
+                    Button {
+                        Task { await viewModel.synchronizeNow() }
+                    } label: {
+                        HStack(spacing: 12) {
+                            ZStack {
+                                Circle()
+                                    .fill(AppColors.surfaceSecondary)
+                                    .frame(width: 32, height: 32)
+                                Image(systemName: "arrow.clockwise.icloud.fill")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(AppColors.primary)
+                            }
+                            Text("Đồng bộ ngay")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(AppColors.textPrimary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(AppColors.textTertiary)
+                        }
+                    }
+
+                    Divider().padding(.vertical, 8)
+                    Button {
+                        viewModel.showingMigrateGuestConfirmation = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            ZStack {
+                                Circle()
+                                    .fill(AppColors.surfaceSecondary)
+                                    .frame(width: 32, height: 32)
+                                Image(systemName: "icloud.and.arrow.up.fill")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(AppColors.forestGreen)
+                            }
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Chuyển dữ liệu cục bộ lên tài khoản")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(AppColors.textPrimary)
+                                Text("Tải các bữa ăn đã lưu trước khi đăng nhập")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(AppColors.textSecondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(AppColors.textTertiary)
+                        }
+                    }
+                }
             }
         }
         .padding(16)

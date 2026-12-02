@@ -43,6 +43,12 @@ public final class AuthViewModel: ObservableObject {
     // MARK: - Development Mock Detection
     public let isMockMode: Bool
 
+    // MARK: - Sync State (Optional Cloud Synchronization)
+    public let syncEngine: SyncEngine?
+    @Published public private(set) var syncStatus: SyncStatus = .signedOut
+    @Published public private(set) var pendingSyncCount: Int = 0
+    @Published public var showingMigrateGuestConfirmation: Bool = false
+
     // MARK: - Use Cases
     private let getAuthSessionUseCase: GetAuthSessionUseCaseProtocol
     private let loginUseCase: LoginUseCaseProtocol
@@ -65,6 +71,7 @@ public final class AuthViewModel: ObservableObject {
         continueAsGuestUseCase: ContinueAsGuestUseCaseProtocol,
         logoutUseCase: LogoutUseCaseProtocol,
         deleteAccountUseCase: DeleteAccountUseCaseProtocol,
+        syncEngine: SyncEngine? = nil,
         isMockMode: Bool = false,
         onAuthCompleted: (() -> Void)? = nil
     ) {
@@ -76,8 +83,34 @@ public final class AuthViewModel: ObservableObject {
         self.continueAsGuestUseCase = continueAsGuestUseCase
         self.logoutUseCase = logoutUseCase
         self.deleteAccountUseCase = deleteAccountUseCase
+        self.syncEngine = syncEngine
         self.isMockMode = isMockMode
         self.onAuthCompleted = onAuthCompleted
+        refreshSyncState()
+    }
+
+    public func refreshSyncState() {
+        guard let syncEngine else {
+            syncStatus = .signedOut
+            pendingSyncCount = 0
+            return
+        }
+        syncEngine.refreshPendingCount()
+        syncStatus = syncEngine.status
+        pendingSyncCount = syncEngine.pendingMutationCount
+    }
+
+    public func synchronizeNow() async {
+        guard let syncEngine else { return }
+        _ = await syncEngine.synchronizeNow()
+        refreshSyncState()
+    }
+
+    public func migrateGuestDataToCloud() async {
+        guard let syncEngine, let userId = session.user?.id, !session.isGuest else { return }
+        await syncEngine.migrateLocalDataToAuthenticatedAccount(userId: userId)
+        refreshSyncState()
+        infoMessage = "Đã đưa dữ liệu cục bộ vào hàng đợi đồng bộ đám mây."
     }
 
     // MARK: - Computed Properties

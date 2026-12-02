@@ -160,7 +160,7 @@ public struct WeeklyMealPlannerView: View {
             Spacer()
 
             Text("Kế hoạch thực đơn")
-                .font(.system(size: 17, weight: .bold, design: .serif))
+                .font(.system(size: 17, weight: .bold, design: .default))
                 .foregroundColor(Color(red: 0.08, green: 0.22, blue: 0.15))
 
             Spacer()

@@ -2,61 +2,157 @@
 //  AuthenticationRepository.swift
 //  NutriLens
 //
-//  Created for NutriLens Clean Architecture iOS App.
-//  Production implementation managing secure Keychain session storage with backend-deferred architecture.
+//  Production AuthenticationRepository integrating Supabase Auth with Keychain
+//  session storage while preserving offline Guest Mode.
 //
 
 import Foundation
+import Supabase
 
 public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @unchecked Sendable {
     private let keychainService: KeychainServiceProtocol
+    private let clientProvider: SupabaseClientProvider
     private let sessionKey = "com.nutrilens.auth.session"
 
-    public init(keychainService: KeychainServiceProtocol = KeychainService.shared) {
+    public init(
+        keychainService: KeychainServiceProtocol = KeychainService.shared,
+        clientProvider: SupabaseClientProvider = SupabaseClientProvider()
+    ) {
         self.keychainService = keychainService
+        self.clientProvider = clientProvider
     }
 
     public func getCurrentSession() async throws -> AuthenticationSession {
-        guard let data = try keychainService.read(key: sessionKey) else {
-            return .unauthenticated
+        // 1. Check persisted local session (Guest or cached metadata)
+        if let data = try keychainService.read(key: sessionKey),
+           let cached = try? JSONDecoder().decode(AuthenticationSession.self, from: data) {
+            if cached.isGuest {
+                return cached
+            }
+            // If Supabase is configured, refresh/verify live session
+            if let client = clientProvider.client {
+                do {
+                    let sbSession = try await client.auth.session
+                    let user = mapSupabaseUser(sbSession.user, fallbackDisplayName: cached.user?.displayName)
+                    let refreshed = AuthenticationSession.authenticated(user: user)
+                    try? saveCachedSession(refreshed)
+                    return refreshed
+                } catch {
+                    AppLogger.security.warning("Supabase session expired or unavailable: \(BackendErrorMapper.redactSensitive(error.localizedDescription))")
+                    // If offline, keep cached authenticated identity only if not explicitly expired; otherwise unauthenticated
+                    if BackendErrorMapper.mapAuthError(error) == .networkUnavailable {
+                        return cached
+                    }
+                    try? keychainService.delete(key: sessionKey)
+                    return .unauthenticated
+                }
+            }
+            return cached
         }
-        do {
-            return try JSONDecoder().decode(AuthenticationSession.self, from: data)
-        } catch {
-            // If session data is corrupted, wipe and return unauthenticated
-            try? keychainService.delete(key: sessionKey)
-            return .unauthenticated
+
+        // 2. Check Supabase Keychain session directly
+        if let client = clientProvider.client,
+           let sbSession = try? await client.auth.session {
+            let user = mapSupabaseUser(sbSession.user, fallbackDisplayName: nil)
+            let session = AuthenticationSession.authenticated(user: user)
+            try? saveCachedSession(session)
+            return session
         }
+
+        return .unauthenticated
     }
 
     public func register(email: String, password: String, displayName: String) async throws -> AuthenticationSession {
-        // Backend (Supabase) is intentionally deferred. Real passwords are never stored locally.
-        throw AuthError.backendUnavailable(
-            message: "Dịch vụ tài khoản trực tuyến chưa được cấu hình. Bạn có thể sử dụng Chế độ Khách (Guest) để trải nghiệm đầy đủ các tính năng của NutriLens mà không cần tài khoản."
-        )
+        guard let client = clientProvider.client else {
+            throw AuthError.backendUnavailable(
+                message: "Chưa cấu hình kết nối Supabase (SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY). Bạn vẫn có thể sử dụng Chế độ Khách (Guest) offline."
+            )
+        }
+
+        do {
+            let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let metadata: [String: AnyJSON] = cleanName.isEmpty ? [:] : ["display_name": .string(cleanName)]
+
+            let response = try await client.auth.signUp(
+                email: cleanEmail,
+                password: password,
+                data: metadata,
+                redirectTo: clientProvider.configuration.redirectURL
+            )
+            let authUser = mapSupabaseUser(response.user, fallbackDisplayName: cleanName.isEmpty ? nil : cleanName)
+            let session = AuthenticationSession.authenticated(user: authUser)
+            try? saveCachedSession(session)
+            return session
+        } catch {
+            throw BackendErrorMapper.mapAuthError(error)
+        }
     }
 
     public func login(email: String, password: String) async throws -> AuthenticationSession {
-        // Backend (Supabase) is intentionally deferred.
-        throw AuthError.backendUnavailable(
-            message: "Dịch vụ đăng nhập trực tuyến chưa được kích hoạt. Bạn có thể sử dụng Chế độ Khách (Guest) để trải nghiệm đầy đủ các tính năng của NutriLens mà không cần tài khoản."
-        )
+        guard let client = clientProvider.client else {
+            throw AuthError.backendUnavailable(
+                message: "Chưa cấu hình kết nối Supabase (SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY). Bạn vẫn có thể sử dụng Chế độ Khách (Guest) offline."
+            )
+        }
+
+        do {
+            let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sbSession = try await client.auth.signIn(email: cleanEmail, password: password)
+            let authUser = mapSupabaseUser(sbSession.user, fallbackDisplayName: nil)
+            let session = AuthenticationSession.authenticated(user: authUser)
+            try? saveCachedSession(session)
+            return session
+        } catch {
+            throw BackendErrorMapper.mapAuthError(error)
+        }
     }
 
     public func signInWithApple(idToken: String, nonce: String, fullName: String?) async throws -> AuthenticationSession {
-        // Apple Sign-In exchange requires backend token verification
-        throw AuthError.backendUnavailable(
-            message: "Đăng nhập bằng Apple ID cần xác thực qua máy chủ trực tuyến. Vui lòng sử dụng Chế độ Khách."
-        )
+        guard let client = clientProvider.client else {
+            throw AuthError.backendUnavailable(
+                message: "Đăng nhập bằng Apple ID cần cấu hình Supabase. Vui lòng sử dụng Chế độ Khách."
+            )
+        }
+
+        do {
+            let credentials = OpenIDConnectCredentials(
+                provider: .apple,
+                idToken: idToken,
+                nonce: nonce
+            )
+            let sbSession = try await client.auth.signInWithIdToken(credentials: credentials)
+            let authUser = mapSupabaseUser(sbSession.user, fallbackDisplayName: fullName)
+            let session = AuthenticationSession.authenticated(user: authUser)
+            try? saveCachedSession(session)
+            return session
+        } catch {
+            throw BackendErrorMapper.mapAuthError(error)
+        }
     }
 
     public func requestPasswordReset(email: String) async throws {
-        throw AuthError.backendUnavailable(
-            message: "Hệ thống email chưa được kết nối máy chủ. Vui lòng thử lại sau khi dịch vụ backend được phát hành."
-        )
+        guard let client = clientProvider.client else {
+            throw AuthError.backendUnavailable(
+                message: "Hệ thống khôi phục mật khẩu cần cấu hình kết nối Supabase."
+            )
+        }
+
+        do {
+            let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+            try await client.auth.resetPasswordForEmail(
+                cleanEmail,
+                redirectTo: clientProvider.configuration.redirectURL
+            )
+        } catch {
+            throw BackendErrorMapper.mapAuthError(error)
+        }
     }
 
     public func logout() async throws {
+        if let client = clientProvider.client {
+            try? await client.auth.signOut()
+        }
         try keychainService.delete(key: sessionKey)
     }
 
@@ -66,13 +162,27 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
             try await logout()
             return
         }
-        throw AuthError.backendUnavailable(
-            message: "Không thể xóa tài khoản trực tuyến khi chưa kết nối máy chủ."
-        )
+
+        guard let client = clientProvider.client, let user = current.user else {
+            try await logout()
+            return
+        }
+
+        // Remove user's own profile row (cascades user-owned tables via RLS + FK) and sign out.
+        // Note: Deleting the root auth.users entry requires a Supabase Edge Function with admin privileges.
+        do {
+            try await client
+                .from("profiles")
+                .delete()
+                .eq("id", value: user.id.uuidString.lowercased())
+                .execute()
+            try await logout()
+        } catch {
+            throw BackendErrorMapper.mapAuthError(error)
+        }
     }
 
     public func continueAsGuest() async throws -> AuthenticationSession {
-        // Check if an existing guest user ID is already persisted in Keychain
         var guestUser: AuthUser
         if let existing = try? await getCurrentSession(), existing.isGuest, let user = existing.user {
             guestUser = user
@@ -82,8 +192,38 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
         }
 
         let session = AuthenticationSession.guest(user: guestUser)
+        try saveCachedSession(session)
+        return session
+    }
+
+    // MARK: - Helpers
+
+    private func saveCachedSession(_ session: AuthenticationSession) throws {
         let data = try JSONEncoder().encode(session)
         try keychainService.save(key: sessionKey, data: data)
-        return session
+    }
+
+    private func mapSupabaseUser(_ user: Supabase.User, fallbackDisplayName: String?) -> AuthUser {
+        let email = user.email ?? ""
+        let metaName: String? = {
+            if case let .string(name)? = user.userMetadata["display_name"] {
+                return name
+            }
+            return nil
+        }()
+        let resolvedName = fallbackDisplayName
+            ?? metaName
+            ?? (email.split(separator: "@").first.map(String.init) ?? "Người dùng NutriLens")
+
+        return AuthUser(
+            id: user.id,
+            email: email,
+            displayName: resolvedName,
+            isEmailVerified: user.emailConfirmedAt != nil,
+            isGuest: false,
+            isMockAccount: false,
+            createdAt: user.createdAt,
+            lastLoginAt: Date()
+        )
     }
 }

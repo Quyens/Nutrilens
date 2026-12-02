@@ -34,9 +34,12 @@ public struct FoodExplorerView: View {
             AppColors.canvasBackground
                 .ignoresSafeArea()
 
-            Image("botanical_wallpaper")
-                .resizable()
-                .scaledToFill()
+            Color.clear
+                .overlay {
+                    Image("botanical_wallpaper")
+                        .resizable()
+                        .scaledToFill()
+                }
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
@@ -45,35 +48,26 @@ public struct FoodExplorerView: View {
                 topFloatingBar
 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: AppSpacing.lg) {
+                    VStack(spacing: AppSpacing.md) {
                         // Title header
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text("Kho tàng ẩm thực Việt")
-                                .font(.system(size: 24, weight: .bold, design: .serif))
-                                .foregroundColor(Color(red: 0.08, green: 0.22, blue: 0.15))
+                                .font(AppTypography.screenTitle)
+                                .foregroundColor(AppColors.textPrimary)
 
                             Text("35+ món ăn truyền thống chuẩn hóa calo & dinh dưỡng")
-                                .font(.system(size: 13))
-                                .foregroundColor(Color(red: 0.35, green: 0.48, blue: 0.40))
+                                .font(AppTypography.caption)
+                                .foregroundColor(AppColors.textSecondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 2)
-                        .padding(.top, 4)
+                        .padding(.top, 2)
 
                         // Search Bar
                         searchSection
 
-                        // Smart Meal Suggestions Banner (Phase 05)
-                        smartSuggestionsShortcutBanner
-
-                        // Personal Food Library & Recipes Hub Banner
-                        myFoodsAndRecipesEntryBanner
-
-                        // Weekly Meal Planner Banner
-                        weeklyPlannerEntryBanner
-
-                        // Packaged Food & Barcode Banner (Phase 06)
-                        packagedFoodEntryBanner
+                        // Compact 2x2 Feature Hub Grid (AI Suggestions, Custom Recipes, Weekly Planner, Barcode)
+                        featureHubGrid
 
                         // Category Filter Pills
                         categoryFilterSection
@@ -202,7 +196,7 @@ public struct FoodExplorerView: View {
             .accessibilityLabel("Lọc món yêu thích")
         }
         .padding(.horizontal, AppSpacing.screenHorizontal)
-        .padding(.top, 54) // Dynamic Island safe
+        .padding(.top, 8)
         .padding(.bottom, 10)
     }
 
@@ -240,253 +234,90 @@ public struct FoodExplorerView: View {
         )
     }
 
-    // MARK: - Personal Food Library & Recipes Banner
-    private var myFoodsAndRecipesEntryBanner: some View {
-        Button(action: {
+    // MARK: - Compact 4-Column Quick Action Strip
+    private var featureHubGrid: some View {
+        HStack(spacing: 8) {
+            explorerHubTile(
+                icon: "sparkles",
+                title: "Gợi ý AI",
+                isAccent: true,
+                accessibilityId: "explorer_smart_suggestions_banner"
+            ) {
+                isPresentingSmartSuggestions = true
+            }
+
+            explorerHubTile(
+                icon: "book.pages.fill",
+                title: "Công thức",
+                isAccent: false
+            ) {
+                isPresentingMyFoodsAndRecipes = true
+            }
+
+            explorerHubTile(
+                icon: "calendar.badge.clock",
+                title: "Thực đơn",
+                isAccent: false,
+                accessibilityId: "explorer_weekly_planner_banner"
+            ) {
+                isPresentingWeeklyPlanner = true
+            }
+
+            explorerHubTile(
+                icon: "barcode.viewfinder",
+                title: "Mã vạch",
+                isAccent: false,
+                accessibilityId: "explorer_barcode_scanner_banner"
+            ) {
+                isPresentingBarcodeScanner = true
+            }
+        }
+    }
+
+    private func explorerHubTile(
+        icon: String,
+        title: String,
+        isAccent: Bool,
+        accessibilityId: String? = nil,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
             #if canImport(UIKit)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             #endif
-            isPresentingMyFoodsAndRecipes = true
-        }) {
-            HStack(spacing: 12) {
+            action()
+        } label: {
+            VStack(spacing: 6) {
                 ZStack {
                     Circle()
-                        .fill(AppColors.surfaceSecondary)
-                        .frame(width: 44, height: 44)
-                    Image(systemName: "book.pages.fill")
-                        .font(.system(size: 20))
+                        .fill(isAccent ? AppColors.mintSurface : AppColors.surfaceSecondary)
+                        .frame(width: 34, height: 34)
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(AppColors.primaryGreen)
                 }
 
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text("Món ăn & Công thức của bạn")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(AppColors.textPrimary)
-
-                        Text("Mới")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppColors.primaryGreen)
-                            .clipShape(Capsule())
-                    }
-
-                    Text("Quản lý món ăn riêng, thư viện công thức & vi chất cá nhân")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColors.textSecondary)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColors.primaryGreen)
-                    .padding(8)
-                    .background(AppColors.surfaceSecondary)
-                    .clipShape(Circle())
+                Text(title)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            .padding(14)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 4)
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(Color.white)
-                    .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 2)
+                    .shadow(color: Color.black.opacity(0.04), radius: 5, x: 0, y: 2)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(AppColors.border, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
-    }
-
-    private var smartSuggestionsShortcutBanner: some View {
-        Button(action: {
-            #if canImport(UIKit)
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            #endif
-            isPresentingSmartSuggestions = true
-        }) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(AppColors.mintSurface)
-                        .frame(width: 44, height: 44)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundColor(AppColors.primaryGreen)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text("Gợi ý dành cho bạn")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(AppColors.textPrimary)
-
-                        Text("AI • Cá nhân")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(AppColors.primaryGreen)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppColors.mintSurface)
-                            .clipShape(Capsule())
-                    }
-
-                    Text("Khám phá món ngon phù hợp với sở thích của bạn")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColors.textSecondary)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColors.primaryGreen)
-                    .padding(8)
-                    .background(AppColors.mintSurface)
-                    .clipShape(Circle())
-            }
-            .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color.white)
-                    .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 2)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Color(red: 0.88, green: 0.93, blue: 0.90), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("explorer_smart_suggestions_banner")
-    }
-
-    private var weeklyPlannerEntryBanner: some View {
-        Button(action: {
-            #if canImport(UIKit)
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            #endif
-            isPresentingWeeklyPlanner = true
-        }) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(AppColors.surfaceSecondary)
-                        .frame(width: 44, height: 44)
-                    Image(systemName: "calendar.badge.clock")
-                        .font(.system(size: 20))
-                        .foregroundColor(AppColors.primaryGreen)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text("Kế hoạch thực đơn tuần")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(AppColors.textPrimary)
-
-                        Text("7 ngày")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppColors.primaryGreen)
-                            .clipShape(Capsule())
-                    }
-
-                    Text("Lên lịch món ăn cả tuần & tự động tính toán dinh dưỡng")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColors.textSecondary)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColors.primaryGreen)
-                    .padding(8)
-                    .background(AppColors.surfaceSecondary)
-                    .clipShape(Circle())
-            }
-            .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color.white)
-                    .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 2)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(AppColors.border, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("explorer_weekly_planner_banner")
-    }
-
-    // MARK: - Packaged Food & Barcode Banner (Phase 06)
-    private var packagedFoodEntryBanner: some View {
-        Button(action: {
-            #if canImport(UIKit)
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            #endif
-            isPresentingBarcodeScanner = true
-        }) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(AppColors.surfaceSecondary)
-                        .frame(width: 44, height: 44)
-                    Image(systemName: "barcode.viewfinder")
-                        .font(.system(size: 20))
-                        .foregroundColor(AppColors.primaryGreen)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text("Quét mã vạch & Đóng gói")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(AppColors.textPrimary)
-
-                        Text("Barcode")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppColors.primaryGreen)
-                            .clipShape(Capsule())
-                    }
-
-                    Text("Tra cứu dinh dưỡng sản phẩm siêu thị & đóng gói")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColors.textSecondary)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColors.textTertiary)
-                    .padding(8)
-                    .background(AppColors.surfaceSecondary)
-                    .clipShape(Circle())
-            }
-            .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color.white)
-                    .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 2)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(AppColors.border, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("explorer_barcode_scanner_banner")
+        .accessibilityIdentifier(accessibilityId ?? title)
     }
 
     // MARK: - Category Filters
@@ -611,9 +442,7 @@ public struct FoodExplorerView: View {
                             viewModel.openDishDetail(dish: dish)
                         }) {
                             HStack(spacing: 8) {
-                                Image(dish.assetImageName)
-                                    .resizable()
-                                    .scaledToFill()
+                                DishThumbnailView(dish: dish)
                                     .frame(width: 44, height: 44)
                                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
 
@@ -743,10 +572,11 @@ private struct FeaturedFoodCard: View {
     var body: some View {
         Button(action: onSelect) {
             ZStack(alignment: .bottomLeading) {
-                Image(dish.assetImageName)
-                    .resizable()
-                    .scaledToFill()
+                Color.clear
                     .frame(width: 260, height: 160)
+                    .overlay {
+                        DishThumbnailView(dish: dish)
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                     .overlay(
                         LinearGradient(
@@ -807,11 +637,11 @@ private struct FoodCatalogCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Image with Favorite Button
                 ZStack(alignment: .topTrailing) {
-                    Image(dish.assetImageName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity)
+                    Color.clear
                         .frame(height: 110)
+                        .overlay {
+                            DishThumbnailView(dish: dish)
+                        }
                         .clipped()
 
                     Button(action: onToggleFavorite) {
@@ -885,5 +715,59 @@ private struct FoodCatalogCard: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("catalog_dish_\(dish.slug)")
         .accessibilityLabel("Món \(dish.vietnameseName)")
+    }
+}
+
+/// Renders either the dish's verified bundled photo, a cached/fetched Wikimedia Commons photo,
+/// or a clean botanical category placeholder when offline.
+struct DishThumbnailView: View {
+    let dish: VietnameseDishProfile
+    @State private var remoteImage: UIImage?
+
+    var body: some View {
+        Group {
+            if dish.hasVerifiedPhoto {
+                Image(dish.assetImageName)
+                    .resizable()
+                    .scaledToFill()
+            } else if let remoteImage = remoteImage ?? WikimediaFoodImageService.shared.cachedMemoryImage(for: dish.slug) {
+                Image(uiImage: remoteImage)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.90, green: 0.96, blue: 0.92),
+                            Color(red: 0.80, green: 0.91, blue: 0.84)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+
+                    VStack(spacing: 4) {
+                        Image(systemName: dish.categorySystemIcon)
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundColor(AppColors.primaryGreen)
+                        Text(dish.category)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(AppColors.forestGreen.opacity(0.8))
+                            .lineLimit(1)
+                    }
+                }
+            }
+        }
+        .task(id: dish.slug) {
+            guard !dish.hasVerifiedPhoto, remoteImage == nil else { return }
+            if let cached = WikimediaFoodImageService.shared.cachedMemoryImage(for: dish.slug) {
+                remoteImage = cached
+                return
+            }
+            if let fetched = await WikimediaFoodImageService.shared.loadImage(for: dish) {
+                withAnimation(.easeIn(duration: 0.2)) {
+                    remoteImage = fetched
+                }
+            }
+        }
     }
 }
