@@ -1,0 +1,93 @@
+[
+  {
+    "shortDescription" : "On-Device SSDLite320-MobileNetV3 Class-Agnostic Food Region Detector",
+    "metadataOutputVersion" : "3.0",
+    "outputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32 1 × 3234 × 4)",
+        "shortDescription" : "Raw bounding box regression offsets of shape (1, 3234, 4)",
+        "shape" : "[1, 3234, 4]",
+        "name" : "boxes",
+        "type" : "MultiArray"
+      },
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32 1 × 3234 × 2)",
+        "shortDescription" : "Softmax class probabilities for [background, food] of shape (1, 3234, 2)",
+        "shape" : "[1, 3234, 2]",
+        "name" : "scores",
+        "type" : "MultiArray"
+      }
+    ],
+    "version" : "1.0.0",
+    "modelParameters" : [
+
+    ],
+    "author" : "NutriLens Computer Vision Team",
+    "specificationVersion" : 7,
+    "storagePrecision" : "Float32",
+    "license" : "Proprietary \/ NutriLens Internal",
+    "mlProgramOperationTypeHistogram" : {
+      "Ios16.thresholdedRelu" : 20,
+      "Concat" : 2,
+      "Ios16.mul" : 30,
+      "Ios16.sub" : 1,
+      "Transpose" : 12,
+      "Ios16.sigmoidHard" : 28,
+      "Ios16.reduceMean" : 8,
+      "Ios16.add" : 10,
+      "Ios16.relu" : 19,
+      "Ios16.conv" : 98,
+      "Ios16.clip" : 24,
+      "Ios16.softmax" : 1,
+      "Ios16.reshape" : 24
+    },
+    "computePrecision" : "Mixed (Float32, Int32)",
+    "stateSchema" : [
+
+    ],
+    "isUpdatable" : "0",
+    "availability" : {
+      "macOS" : "13.0",
+      "tvOS" : "16.0",
+      "visionOS" : "1.0",
+      "watchOS" : "9.0",
+      "iOS" : "16.0",
+      "macCatalyst" : "16.0"
+    },
+    "modelType" : {
+      "name" : "MLModelType_mlProgram"
+    },
+    "inputSchema" : [
+      {
+        "height" : "320",
+        "colorspace" : "RGB",
+        "isOptional" : "0",
+        "width" : "320",
+        "isColor" : "1",
+        "formattedType" : "Image (Color 320 × 320)",
+        "hasSizeFlexibility" : "0",
+        "type" : "Image",
+        "shortDescription" : "Input food photo (320x320 RGB, normalized to [0, 1])",
+        "name" : "image"
+      }
+    ],
+    "userDefinedMetadata" : {
+      "com.github.apple.coremltools.source" : "torch==2.8.0",
+      "com.github.apple.coremltools.version" : "9.0",
+      "com.github.apple.coremltools.conversion_date" : "2026-12-03",
+      "com.github.apple.coremltools.source_dialect" : "TorchScript",
+      "precision" : "float32",
+      "foreground_class" : "food",
+      "num_classes" : "2",
+      "num_anchors" : "3234"
+    },
+    "generatedClassName" : "FoodDetector",
+    "method" : "predict"
+  }
+]

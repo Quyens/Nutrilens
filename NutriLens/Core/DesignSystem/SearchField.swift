@@ -15,7 +15,7 @@ public struct SearchField: View {
 
     public init(
         text: Binding<String>,
-        placeholder: LocalizedStringKey = "Search Vietnamese dishes...",
+        placeholder: LocalizedStringKey = "Tìm món ăn Việt...",
         onCommit: (() -> Void)? = nil
     ) {
         self._text = text

@@ -8,6 +8,36 @@
 
 import SwiftUI
 
+/// Unified 38x38 circular white icon badge used in top-left headers across all main tabs.
+public struct TabHeaderIconBadge<Content: View>: View {
+    private let content: () -> Content
+
+    public init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+    }
+
+    public init(systemName: String) where Content == AnyView {
+        self.content = {
+            AnyView(
+                Image(systemName: systemName)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(AppColors.primary)
+            )
+        }
+    }
+
+    public var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color.white)
+                .frame(width: 38, height: 38)
+                .shadow(color: Color.black.opacity(0.06), radius: 6, x: 0, y: 2)
+
+            content()
+        }
+    }
+}
+
 public struct BotanicalProfileHeader: View {
     private let displayName: String
     private let isGuest: Bool

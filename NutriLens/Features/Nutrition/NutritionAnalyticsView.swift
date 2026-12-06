@@ -27,20 +27,27 @@ public struct NutritionAnalyticsView: View {
     }
 
     public var body: some View {
-        ZStack {
+        ZStack(alignment: .top) {
             // Botanical Background
-            Image("botanical_wallpaper")
-                .resizable()
-                .scaledToFill()
+            Color.clear
+                .overlay {
+                    Image("botanical_wallpaper")
+                        .resizable()
+                        .scaledToFill()
+                }
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: AppSpacing.lg) {
-                    // 1. Header & Navigation
-                    HeaderSection(viewModel: viewModel)
+            VStack(spacing: 0) {
+                // 1. FIXED HEADER & NAVIGATION (Pinned at top like Diary & Profile)
+                HeaderSection(viewModel: viewModel)
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
 
-                    // 2. Main Content based on ViewModel State
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: AppSpacing.lg) {
+                        // 2. Main Content based on ViewModel State
                     switch viewModel.state {
                     case .idle, .loading:
                         AnalyticsLoadingSkeleton()
@@ -97,11 +104,12 @@ public struct NutritionAnalyticsView: View {
                     }
                 }
                 .padding(.horizontal, AppSpacing.screenHorizontal)
-                .padding(.top, 54) // Dynamic Island / Status Bar safe headroom
+                .padding(.top, 4)
                 .padding(.bottom, 140) // 140pt clearance for floating bottom bar
             }
             .refreshable {
                 await viewModel.loadAnalytics()
+            }
             }
         }
         .task {
@@ -126,7 +134,7 @@ private struct HeaderSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Thống kê")
                         .font(AppTypography.screenTitle)
-                        .foregroundColor(AppColors.textPrimaryDark)
+                        .foregroundColor(AppColors.textPrimary)
                         .accessibilityAddTraits(.isHeader)
 
                     Text("Xu hướng & phân tích dinh dưỡng")
@@ -210,8 +218,10 @@ private struct HeaderSection: View {
                         .foregroundColor(AppColors.primaryGreen)
 
                     Text(viewModel.periodSubtitle)
-                        .font(AppTypography.headline)
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(AppColors.textPrimaryDark)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)

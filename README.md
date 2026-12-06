@@ -1,43 +1,35 @@
 # NutriLens iOS
 
-Ứng dụng iOS nhận diện món ăn Việt Nam bằng AI, ước tính giá trị dinh dưỡng và hỗ trợ ghi nhật ký bữa ăn.
+Ứng dụng iOS bản địa (SwiftUI) nhận diện đồng thời nhiều món ăn Việt Nam bằng Core ML on-device, ước tính dinh dưỡng, quản lý nhật ký bữa ăn ngoại tuyến (SwiftData) và đồng bộ đám mây Offline-First với Supabase.
 
-## Mục tiêu
-- Chụp/chọn ảnh món ăn.
-- Nhận diện on-device bằng Core ML.
-- Cho phép xác nhận/chỉnh sửa món và khẩu phần.
-- Ước tính dinh dưỡng có nguồn/phương pháp.
-- Lưu nhật ký cục bộ, ưu tiên offline và quyền riêng tư.
+## Tính năng chính
+- **Nhận diện Đa món AI (Two-Stage Core ML On-Device):**
+  - Stage 1: `FoodDetector.mlmodelc` (`SSDLite320-MobileNetV3`, `320×320`, 3.234 anchors, NMS IoU `0.45` / IoMin `0.75`).
+  - Stage 2: `FoodClassifier.mlmodelc` (`EfficientNet-B0`, `224×224`, 30 món ăn Việt Nam) kèm ngưỡng cảnh báo OOD, Top-K gợi ý và chỉnh khẩu phần theo gram.
+- **Nhật ký & Quản lý Dinh dưỡng:** Home Dashboard, Nhật ký bữa ăn, Khám phá món Việt (kèm ảnh Wikimedia Commons), Món tự tạo & Công thức, Thực đơn tuần, Gợi ý thông minh, Thống kê Swift Charts.
+- **Quét Mã vạch (Barcode Scanner):** Tra cứu 3 tầng (Kho cá nhân SwiftData → Danh mục chuẩn Việt Nam → OpenFoodFacts API v2).
+- **Xác thực & Đồng bộ Offline-First:**
+  - Chế độ Khách (offline hoàn toàn) và tài khoản Supabase Auth (`KeychainSupabaseAuthStorage`, deep link `nutrilens://auth-callback`, khóa Face ID).
+  - Hàng đợi `SyncMutationQueue` theo `userId`, `SyncEngine` tự động đẩy/kéo dữ liệu khi có mạng và cô lập bằng PostgreSQL Row Level Security (RLS).
+- **Xuất dữ liệu & Nhắc nhở:** Xuất nhật ký bữa ăn ra CSV / JSON và đặt nhắc nhở bữa ăn hàng ngày qua `UNUserNotificationCenter`.
 
-NutriLens cung cấp thông tin ước tính tham khảo, không phải công cụ chẩn đoán hay thay thế tư vấn chuyên môn.
-
-## Tech stack
+## Tech Stack
 | Layer | Công nghệ |
 |---|---|
-| Platform | iOS |
-| Language/UI | Swift, SwiftUI |
-| Architecture | MVVM + Clean Architecture |
-| AI | Core ML |
-| Image | Vision / Core Image khi phù hợp |
-| Persistence | SwiftData |
-| Secrets | Keychain |
-| Networking | URLSession khi cần |
-| Tests | XCTest / Swift Testing / XCUITest |
+| Platform | iOS 17.0+ (Swift 6, SwiftUI) |
+| Architecture | Clean Architecture + MVVM |
+| AI On-Device | Apple Core ML (`FoodDetector`, `FoodClassifier`), Vision |
+| Local Persistence | SwiftData, Apple Keychain, LocalAuthentication |
+| Backend & Sync | Supabase (`supabase-swift` `2.55.8`, PostgreSQL 17, RLS, Private Storage) |
+| Testing | XCTest, XCUITest (`NutriLensTests`, `NutriLensUITests`) |
 
-## Repository boundary
-Repository này chỉ chứa ứng dụng iOS. Dataset, training pipeline và PyTorch checkpoints nằm ở repository riêng. Chỉ đưa artifact cần thiết, đã xác minh quyền phân phối, vào app.
+## Cấu trúc chính
+- `NutriLens/App/` — Điểm khởi chạy, `AppEnvironment`, `AppRouter`, `MainTabView`
+- `NutriLens/AI/` — Pipeline Core ML 2 giai đoạn và model `.mlmodelc`
+- `NutriLens/Core/` — `Backend/` (`SupabaseClientProvider`, `NetworkMonitorService`), `Persistence/`, `Security/`, `Utilities/`
+- `NutriLens/Domain/` — Entities, UseCases, Repository Protocols
+- `NutriLens/Data/` — SwiftData Repositories, `SyncEngine`, `SyncMutationQueue`, `AuthenticationRepository`
+- `NutriLens/Features/` — Các màn hình SwiftUI theo từng module
+- `supabase/migrations/` — 4 migration SQL (16 bảng, RLS, bucket `food-images`, seed 35 món)
 
-## Tài liệu
-- [Project rules](GEMINI.md)
-- [Architecture](Documentation/ARCHITECTURE.md)
-- [Swift style](Documentation/SWIFT_STYLE.md)
-- [UI/UX](Documentation/UI_UX_RULES.md)
-- [AI model](Documentation/AI_MODEL_RULES.md)
-- [Security](Documentation/SECURITY.md)
-- [Privacy](Documentation/PRIVACY.md)
-- [Testing](Documentation/TESTING.md)
-- [Git workflow](Documentation/GIT_WORKFLOW.md)
-- [Release checklist](Documentation/RELEASE_CHECKLIST.md)
-- [ADR](Documentation/ADR/README.md)
-
-Các tài liệu là quy tắc/định hướng, không chứng minh tính năng đã được triển khai.
+> NutriLens cung cấp thông tin ước tính dinh dưỡng tham khảo, không phải công cụ chẩn đoán hay thay thế tư vấn y tế chuyên môn.

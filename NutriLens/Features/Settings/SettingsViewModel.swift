@@ -17,6 +17,7 @@ public final class SettingsViewModel: ObservableObject {
     @AppStorage("useMetricUnits") public var useMetricUnits: Bool = true
     @AppStorage("hapticFeedbackEnabled") public var hapticFeedbackEnabled: Bool = true
     @AppStorage("dailyReminderEnabled") public var dailyReminderEnabled: Bool = true
+    @AppStorage("tiledSAHIEnabled") public var tiledSAHIEnabled: Bool = true
     @Published public var appVersion: String = "1.0.0 (Build 1)"
     @Published public var showingPrivacySheet: Bool = false
     @Published public var showingTermsSheet: Bool = false

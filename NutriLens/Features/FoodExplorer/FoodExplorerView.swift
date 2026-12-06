@@ -12,6 +12,11 @@ public struct FoodExplorerView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var environment: AppEnvironment
     @StateObject private var viewModel: FoodExplorerViewModel
+    @State private var isPresentingMyFoodsAndRecipes: Bool = false
+    @State private var isPresentingWeeklyPlanner: Bool = false
+    @State private var isPresentingSmartSuggestions: Bool = false
+    @State private var isPresentingBarcodeScanner: Bool = false
+    @State private var isPresentingPackagedFoodLibrary: Bool = false
 
     public init(viewModel: FoodExplorerViewModel? = nil) {
         // Will initialize via state object or injected
@@ -29,9 +34,12 @@ public struct FoodExplorerView: View {
             AppColors.canvasBackground
                 .ignoresSafeArea()
 
-            Image("botanical_wallpaper")
-                .resizable()
-                .scaledToFill()
+            Color.clear
+                .overlay {
+                    Image("botanical_wallpaper")
+                        .resizable()
+                        .scaledToFill()
+                }
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
@@ -40,23 +48,26 @@ public struct FoodExplorerView: View {
                 topFloatingBar
 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: AppSpacing.lg) {
+                    VStack(spacing: AppSpacing.md) {
                         // Title header
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text("Kho tàng ẩm thực Việt")
-                                .font(.system(size: 24, weight: .bold, design: .serif))
-                                .foregroundColor(Color(red: 0.08, green: 0.22, blue: 0.15))
+                                .font(AppTypography.screenTitle)
+                                .foregroundColor(AppColors.textPrimary)
 
                             Text("35+ món ăn truyền thống chuẩn hóa calo & dinh dưỡng")
-                                .font(.system(size: 13))
-                                .foregroundColor(Color(red: 0.35, green: 0.48, blue: 0.40))
+                                .font(AppTypography.caption)
+                                .foregroundColor(AppColors.textSecondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 2)
-                        .padding(.top, 4)
+                        .padding(.top, 2)
 
                         // Search Bar
                         searchSection
+
+                        // Compact 2x2 Feature Hub Grid (AI Suggestions, Custom Recipes, Weekly Planner, Barcode)
+                        featureHubGrid
 
                         // Category Filter Pills
                         categoryFilterSection
@@ -86,6 +97,21 @@ public struct FoodExplorerView: View {
         }
         .fullScreenCover(item: $viewModel.selectedDishForDetail) { dish in
             FoodDetailView(dish: dish, viewModel: viewModel)
+        }
+        .fullScreenCover(isPresented: $isPresentingMyFoodsAndRecipes) {
+            MyFoodsAndRecipesView()
+        }
+        .fullScreenCover(isPresented: $isPresentingWeeklyPlanner) {
+            WeeklyMealPlannerView()
+        }
+        .fullScreenCover(isPresented: $isPresentingSmartSuggestions) {
+            SmartSuggestionsView()
+        }
+        .fullScreenCover(isPresented: $isPresentingBarcodeScanner) {
+            BarcodeScannerView(viewModel: environment.makeBarcodeScannerViewModel())
+        }
+        .fullScreenCover(isPresented: $isPresentingPackagedFoodLibrary) {
+            PackagedFoodLibraryView(viewModel: environment.makeBarcodeScannerViewModel())
         }
         .onAppear {
             viewModel.loadData()
@@ -170,7 +196,7 @@ public struct FoodExplorerView: View {
             .accessibilityLabel("Lọc món yêu thích")
         }
         .padding(.horizontal, AppSpacing.screenHorizontal)
-        .padding(.top, 54) // Dynamic Island safe
+        .padding(.top, 8)
         .padding(.bottom, 10)
     }
 
@@ -206,6 +232,92 @@ public struct FoodExplorerView: View {
             RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                 .stroke(AppColors.border, lineWidth: 1)
         )
+    }
+
+    // MARK: - Compact 4-Column Quick Action Strip
+    private var featureHubGrid: some View {
+        HStack(spacing: 8) {
+            explorerHubTile(
+                icon: "sparkles",
+                title: "Gợi ý AI",
+                isAccent: true,
+                accessibilityId: "explorer_smart_suggestions_banner"
+            ) {
+                isPresentingSmartSuggestions = true
+            }
+
+            explorerHubTile(
+                icon: "book.pages.fill",
+                title: "Công thức",
+                isAccent: false
+            ) {
+                isPresentingMyFoodsAndRecipes = true
+            }
+
+            explorerHubTile(
+                icon: "calendar.badge.clock",
+                title: "Thực đơn",
+                isAccent: false,
+                accessibilityId: "explorer_weekly_planner_banner"
+            ) {
+                isPresentingWeeklyPlanner = true
+            }
+
+            explorerHubTile(
+                icon: "barcode.viewfinder",
+                title: "Mã vạch",
+                isAccent: false,
+                accessibilityId: "explorer_barcode_scanner_banner"
+            ) {
+                isPresentingBarcodeScanner = true
+            }
+        }
+    }
+
+    private func explorerHubTile(
+        icon: String,
+        title: String,
+        isAccent: Bool,
+        accessibilityId: String? = nil,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            #if canImport(UIKit)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            #endif
+            action()
+        } label: {
+            VStack(spacing: 6) {
+                ZStack {
+                    Circle()
+                        .fill(isAccent ? AppColors.mintSurface : AppColors.surfaceSecondary)
+                        .frame(width: 34, height: 34)
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(AppColors.primaryGreen)
+                }
+
+                Text(title)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.white)
+                    .shadow(color: Color.black.opacity(0.04), radius: 5, x: 0, y: 2)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(AppColors.border, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(accessibilityId ?? title)
     }
 
     // MARK: - Category Filters
@@ -330,9 +442,7 @@ public struct FoodExplorerView: View {
                             viewModel.openDishDetail(dish: dish)
                         }) {
                             HStack(spacing: 8) {
-                                Image(dish.assetImageName)
-                                    .resizable()
-                                    .scaledToFill()
+                                DishThumbnailView(dish: dish)
                                     .frame(width: 44, height: 44)
                                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
 
@@ -462,10 +572,11 @@ private struct FeaturedFoodCard: View {
     var body: some View {
         Button(action: onSelect) {
             ZStack(alignment: .bottomLeading) {
-                Image(dish.assetImageName)
-                    .resizable()
-                    .scaledToFill()
+                Color.clear
                     .frame(width: 260, height: 160)
+                    .overlay {
+                        DishThumbnailView(dish: dish)
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                     .overlay(
                         LinearGradient(
@@ -526,11 +637,11 @@ private struct FoodCatalogCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Image with Favorite Button
                 ZStack(alignment: .topTrailing) {
-                    Image(dish.assetImageName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity)
+                    Color.clear
                         .frame(height: 110)
+                        .overlay {
+                            DishThumbnailView(dish: dish)
+                        }
                         .clipped()
 
                     Button(action: onToggleFavorite) {
@@ -604,5 +715,59 @@ private struct FoodCatalogCard: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("catalog_dish_\(dish.slug)")
         .accessibilityLabel("Món \(dish.vietnameseName)")
+    }
+}
+
+/// Renders either the dish's verified bundled photo, a cached/fetched Wikimedia Commons photo,
+/// or a clean botanical category placeholder when offline.
+struct DishThumbnailView: View {
+    let dish: VietnameseDishProfile
+    @State private var remoteImage: UIImage?
+
+    var body: some View {
+        Group {
+            if dish.hasVerifiedPhoto {
+                Image(dish.assetImageName)
+                    .resizable()
+                    .scaledToFill()
+            } else if let remoteImage = remoteImage ?? WikimediaFoodImageService.shared.cachedMemoryImage(for: dish.slug) {
+                Image(uiImage: remoteImage)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.90, green: 0.96, blue: 0.92),
+                            Color(red: 0.80, green: 0.91, blue: 0.84)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+
+                    VStack(spacing: 4) {
+                        Image(systemName: dish.categorySystemIcon)
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundColor(AppColors.primaryGreen)
+                        Text(dish.category)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(AppColors.forestGreen.opacity(0.8))
+                            .lineLimit(1)
+                    }
+                }
+            }
+        }
+        .task(id: dish.slug) {
+            guard !dish.hasVerifiedPhoto, remoteImage == nil else { return }
+            if let cached = WikimediaFoodImageService.shared.cachedMemoryImage(for: dish.slug) {
+                remoteImage = cached
+                return
+            }
+            if let fetched = await WikimediaFoodImageService.shared.loadImage(for: dish) {
+                withAnimation(.easeIn(duration: 0.2)) {
+                    remoteImage = fetched
+                }
+            }
+        }
     }
 }

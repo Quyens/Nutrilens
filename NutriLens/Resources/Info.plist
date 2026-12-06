@@ -22,8 +22,29 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>NutriLens requires camera access to recognize food and calculate nutritional metrics.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>NutriLens uses Face ID to protect your personal nutrition diary and account session.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>NutriLens requires photo library access so you can select meal photos for nutritional analysis.</string>
+	<key>SUPABASE_URL</key>
+	<string>https://gfkvbfqsaagnudpaygor.supabase.co</string>
+	<key>SUPABASE_PUBLISHABLE_KEY</key>
+	<string>sb_publishable_z13FhkyKzMYDenh7ol2pqA_7Xa_PiA7</string>
+	<key>SUPABASE_REDIRECT_URL</key>
+	<string>nutrilens://auth-callback</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.nutrilens.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nutrilens</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

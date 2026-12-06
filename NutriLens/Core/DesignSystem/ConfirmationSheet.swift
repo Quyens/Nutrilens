@@ -21,7 +21,7 @@ public struct ConfirmationSheet: View {
         title: LocalizedStringKey,
         message: LocalizedStringKey,
         confirmTitle: LocalizedStringKey = "Confirm",
-        cancelTitle: LocalizedStringKey = "Cancel",
+        cancelTitle: LocalizedStringKey = "Hủy",
         isDestructive: Bool = false,
         onConfirm: @escaping () -> Void,
         onCancel: @escaping () -> Void

@@ -10,7 +10,7 @@ import SwiftUI
 public struct LoadingView: View {
     private let message: LocalizedStringKey
 
-    public init(_ message: LocalizedStringKey = "Loading...") {
+    public init(_ message: LocalizedStringKey = "Đang tải...") {
         self.message = message
     }
 

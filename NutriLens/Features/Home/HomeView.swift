@@ -23,6 +23,8 @@ public struct HomeView: View {
     @State private var selectedMealForDetail: MealRecord? = nil
     @State private var showingWaterSheet: Bool = false
     @State private var showingFoodExplorer: Bool = false
+    @State private var showingMealPlanner: Bool = false
+    @State private var showingSmartSuggestions: Bool = false
 
     public init(
         viewModel: HomeViewModel,
@@ -45,26 +47,34 @@ public struct HomeView: View {
     public var body: some View {
         NavigationStack {
             ZStack(alignment: .top) {
-                // Background Botanical Wallpaper (Image 4)
-                Image("botanical_wallpaper")
-                    .resizable()
-                    .scaledToFill()
+                // Background Botanical Wallpaper (Constrained to viewport)
+                Color.clear
+                    .overlay {
+                        Image("botanical_wallpaper")
+                            .resizable()
+                            .scaledToFill()
+                    }
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
 
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        // 0. BRAND HEADER (Matching reference top bar layout)
-                        BrandHeader(
-                            onOpenSettings: onOpenSettings,
-                            onOpenFoodExplorer: {
-                                if let onOpenFoodExplorer {
-                                    onOpenFoodExplorer()
-                                } else {
-                                    showingFoodExplorer = true
-                                }
+                VStack(spacing: 0) {
+                    // 0. FIXED BRAND HEADER (Pinned at top like Diary & Profile)
+                    BrandHeader(
+                        onOpenSettings: onOpenSettings,
+                        onOpenFoodExplorer: {
+                            if let onOpenFoodExplorer {
+                                onOpenFoodExplorer()
+                            } else {
+                                showingFoodExplorer = true
                             }
-                        )
+                        }
+                    )
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
+                    .padding(.top, 8)
+                    .padding(.bottom, 8)
+
+                    ScrollView(showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 14) {
 
                         switch viewModel.state {
                         case .idle, .loading:
@@ -134,10 +144,11 @@ public struct HomeView: View {
                             )
                         }
                     }
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 52)
+                    .padding(.top, 4)
                     .padding(.bottom, 160) // Extra generous clearance so weekly chart never touches tab bar
+                }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -166,9 +177,22 @@ public struct HomeView: View {
             }) {
                 FoodExplorerView()
             }
+            .fullScreenCover(isPresented: $showingMealPlanner, onDismiss: {
+                Task { await viewModel.loadDashboard() }
+            }) {
+                WeeklyMealPlannerView()
+            }
+            .fullScreenCover(isPresented: $showingSmartSuggestions, onDismiss: {
+                Task { await viewModel.loadDashboard() }
+            }) {
+                SmartSuggestionsView()
+            }
             .onAppear {
                 if ProcessInfo.processInfo.arguments.contains("-startFoodExplorer") {
                     showingFoodExplorer = true
+                }
+                if ProcessInfo.processInfo.arguments.contains("-startMealPlanner") {
+                    showingMealPlanner = true
                 }
             }
         }
@@ -219,12 +243,12 @@ private struct BrandHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             // Leaf Brand Mark & NutriLens Title
-            HStack(spacing: 7) {
-                NutriLensBrandMark(size: 26)
+            HStack(spacing: 8) {
+                NutriLensBrandMark(size: 28)
 
                 Text("NutriLens")
-                    .font(.system(size: 21, weight: .bold, design: .rounded))
-                    .foregroundColor(Color(red: 0.08, green: 0.24, blue: 0.16)) // Dark forest green
+                    .font(AppTypography.screenTitle)
+                    .foregroundColor(AppColors.textPrimary)
             }
 
             Spacer()
@@ -2038,5 +2062,109 @@ private struct QuickFoodChip: View {
             .overlay(Capsule().stroke(AppColors.softGreen, lineWidth: 0.8))
         }
         .buttonStyle(.plain)
+    }
+}
+
+// MARK: - WEEKLY PLANNER COMPACT PILL (Phase 04)
+private struct WeeklyPlannerHomeBanner: View {
+    let onOpenPlanner: () -> Void
+
+    var body: some View {
+        Button(action: {
+            #if canImport(UIKit)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            #endif
+            onOpenPlanner()
+        }) {
+            HStack(spacing: 8) {
+                Image(systemName: "calendar.badge.clock")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Color(red: 0.12, green: 0.58, blue: 0.33))
+
+                Text("Kế hoạch tuần")
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundColor(Color(red: 0.08, green: 0.20, blue: 0.14))
+                    .lineLimit(1)
+
+                Spacer(minLength: 2)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(Color(red: 0.12, green: 0.58, blue: 0.33).opacity(0.55))
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.96),
+                        Color(red: 0.95, green: 0.985, blue: 0.96)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .clipShape(Capsule())
+            .overlay(
+                Capsule()
+                    .stroke(Color(red: 0.86, green: 0.93, blue: 0.89), lineWidth: 1)
+            )
+            .shadow(color: Color.black.opacity(0.03), radius: 4, x: 0, y: 1.5)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home_weekly_planner_banner")
+    }
+}
+
+// MARK: - SMART SUGGESTIONS COMPACT PILL (Phase 05)
+private struct SmartSuggestionsHomeBanner: View {
+    let onOpenSuggestions: () -> Void
+
+    var body: some View {
+        Button(action: {
+            #if canImport(UIKit)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            #endif
+            onOpenSuggestions()
+        }) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Color(red: 0.16, green: 0.62, blue: 0.35))
+
+                Text("Gợi ý món ăn")
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundColor(Color(red: 0.08, green: 0.20, blue: 0.14))
+                    .lineLimit(1)
+
+                Spacer(minLength: 2)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(Color(red: 0.16, green: 0.62, blue: 0.35).opacity(0.55))
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.96),
+                        Color(red: 0.96, green: 0.99, blue: 0.97)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .clipShape(Capsule())
+            .overlay(
+                Capsule()
+                    .stroke(Color(red: 0.86, green: 0.93, blue: 0.89), lineWidth: 1)
+            )
+            .shadow(color: Color.black.opacity(0.03), radius: 4, x: 0, y: 1.5)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home_smart_suggestions_banner")
     }
 }

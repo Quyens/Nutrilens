@@ -24,12 +24,18 @@ public final class MealHistoryViewModel: ObservableObject {
     @Published public var mealPendingDeletion: MealRecord? = nil
     @Published public var categoryForQuickAdd: MealType? = nil
     @Published public var showingDeleteConfirmation: Bool = false
+    @Published public var userProfile: UserProfile? = nil
 
     // Dependencies
     private let getMealHistoryUseCase: GetMealHistoryUseCaseProtocol
+    private let userRepository: UserRepositoryProtocol?
 
-    public init(getMealHistoryUseCase: GetMealHistoryUseCaseProtocol) {
+    public init(
+        getMealHistoryUseCase: GetMealHistoryUseCaseProtocol,
+        userRepository: UserRepositoryProtocol? = nil
+    ) {
         self.getMealHistoryUseCase = getMealHistoryUseCase
+        self.userRepository = userRepository
     }
 
     // MARK: - Calendar Computations
@@ -144,10 +150,10 @@ public final class MealHistoryViewModel: ObservableObject {
         allDayMeals.reduce(0) { $0 + $1.totalFiberGrams }
     }
 
-    public var targetCalories: Double { 2000 }
-    public var targetProtein: Double { 125 }
-    public var targetCarbs: Double { 250 }
-    public var targetFat: Double { 55 }
+    public var targetCalories: Double { userProfile?.dailyCalorieTarget ?? 2000 }
+    public var targetProtein: Double { userProfile?.dailyProteinTargetGrams ?? 125 }
+    public var targetCarbs: Double { userProfile?.dailyCarbTargetGrams ?? 250 }
+    public var targetFat: Double { userProfile?.dailyFatTargetGrams ?? 55 }
     public var targetFiber: Double { 30 }
 
     public var calorieProgress: Double {
@@ -195,6 +201,9 @@ public final class MealHistoryViewModel: ObservableObject {
 
     public func loadHistory() async {
         state = .loading
+        if let userRepo = userRepository {
+            self.userProfile = try? await userRepo.getUserProfile()
+        }
         do {
             let meals = try await getMealHistoryUseCase.execute()
             state = .success(meals)

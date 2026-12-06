@@ -21,3 +21,6 @@ Packages/
 *.ipa
 *.dSYM.zip
 *.dSYM
+
+# Release archives
+*.zip

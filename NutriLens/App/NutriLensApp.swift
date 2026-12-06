@@ -12,12 +12,18 @@ import SwiftData
 struct NutriLensApp: App {
     @StateObject private var environment: AppEnvironment
     @State private var isOnboardingCompleted: Bool = true
+    @AppStorage("nutrilens_biometrics_lock") private var isBiometricsLockEnabled: Bool = false
+    @State private var isUnlocked: Bool = false
     private let swiftDataStack = SwiftDataStack.shared
+    private let isTestEnvironment: Bool
 
     init() {
-        // Detect if running under XCTest
-        let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        if isRunningTests {
+        // Detect if running under XCTest (unless live E2E explicitly requested)
+        let env = ProcessInfo.processInfo.environment
+        let isRunningTests = env["XCTestConfigurationFilePath"] != nil
+        self.isTestEnvironment = isRunningTests
+        let forceLiveE2E = env["NUTRILENS_E2E_LIVE"] == "1"
+        if isRunningTests && !forceLiveE2E {
             _environment = StateObject(wrappedValue: AppEnvironment.mock())
         } else {
             _environment = StateObject(wrappedValue: AppEnvironment.live())
@@ -45,6 +51,34 @@ struct NutriLensApp: App {
             .task {
                 if let profile = try? await environment.userRepository.getUserProfile() {
                     isOnboardingCompleted = profile.isOnboardingCompleted
+                }
+            }
+            .onOpenURL { url in
+                guard let client = environment.supabaseClientProvider.client else { return }
+                client.auth.handle(url)
+            }
+            .overlay {
+                if isBiometricsLockEnabled && !isUnlocked && !isTestEnvironment {
+                    ZStack {
+                        Color(.systemBackground).ignoresSafeArea()
+                        VStack(spacing: 16) {
+                            Image(systemName: "faceid")
+                                .font(.system(size: 52))
+                                .foregroundColor(AppColors.primary)
+                            Text("NutriLens đã được khóa")
+                                .font(AppTypography.title2)
+                            Button("Mở khóa với Face ID") {
+                                Task {
+                                    isUnlocked = await BiometricAuthService.authenticate()
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(AppColors.primary)
+                        }
+                    }
+                    .task {
+                        isUnlocked = await BiometricAuthService.authenticate()
+                    }
                 }
             }
         }

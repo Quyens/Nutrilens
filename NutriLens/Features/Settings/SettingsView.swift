@@ -198,6 +198,31 @@ public struct SettingsView: View {
                                 }
                             }
                             .tint(AppColors.primary)
+                            .onChange(of: viewModel.dailyReminderEnabled) { _, enabled in
+                                Task {
+                                    await NotificationReminderService.syncReminderPreference(enabled: enabled)
+                                }
+                            }
+
+                            Divider()
+
+                            Toggle(isOn: $viewModel.tiledSAHIEnabled) {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "square.grid.2x2.fill")
+                                        .font(.system(size: 16))
+                                        .foregroundColor(AppColors.primary)
+                                        .frame(width: 24)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text("Quét sâu nhiều món (SAHI)")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundColor(AppColors.textPrimary)
+                                        Text("Phóng to 4 vùng để không sót món nhỏ trên mâm")
+                                            .font(.system(size: 11))
+                                            .foregroundColor(AppColors.textSecondary)
+                                    }
+                                }
+                            }
+                            .tint(AppColors.primary)
                         }
                         .padding(16)
                         .background(

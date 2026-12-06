@@ -1,0 +1,732 @@
+[
+  {
+    "id": "EXP-01",
+    "filename": "eval_01_banh_mi.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh mi",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_mi"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-02",
+    "filename": "eval_02_bun_bo_hue.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Bun bo Hue",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "bun_bo_hue"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-03",
+    "filename": "eval_03_pho.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Pho",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "pho"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-04",
+    "filename": "eval_04_com_tam.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Com tam",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "com_tam"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-05",
+    "filename": "eval_05_goi_cuon.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Goi cuon",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "goi_cuon"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-06",
+    "filename": "eval_06_banh_xeo.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh xeo",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_xeo"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-07",
+    "filename": "eval_07_banh_cuon.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh cuon",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_cuon"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-08",
+    "filename": "eval_08_banh_chung.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh chung",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_chung"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-09",
+    "filename": "eval_09_banh_tet.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh tet",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_tet"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-10",
+    "filename": "eval_10_banh_can.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh can",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_can"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-11",
+    "filename": "eval_11_banh_canh.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh canh",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_canh"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-12",
+    "filename": "eval_12_banh_khot.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh khot",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_khot"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-13",
+    "filename": "eval_13_banh_beo.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh beo",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_beo"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-14",
+    "filename": "eval_14_banh_bot_loc.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh bot loc",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_bot_loc"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-15",
+    "filename": "eval_15_banh_gio.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh gio",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_gio"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-16",
+    "filename": "eval_16_banh_duc.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh duc",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_duc"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-17",
+    "filename": "eval_17_banh_pia.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh pia",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_pia"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-18",
+    "filename": "eval_18_banh_trang_nuong.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Banh trang nuong",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "banh_trang_nuong"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-19",
+    "filename": "eval_19_bun_dau_mam_tom.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Bun dau mam tom",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "bun_dau_mam_tom"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-20",
+    "filename": "eval_20_bun_mam.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Bun mam",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "bun_mam"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-21",
+    "filename": "eval_21_bun_rieu.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Bun rieu",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "bun_rieu"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-22",
+    "filename": "eval_22_bun_thit_nuong.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Bun thit nuong",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "bun_thit_nuong"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-23",
+    "filename": "eval_23_ca_kho_to.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Ca kho to",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "ca_kho_to"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-24",
+    "filename": "eval_24_canh_chua.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Canh chua",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "canh_chua"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-25",
+    "filename": "eval_25_chao_long.jpg",
+    "type": "single_dish",
+    "provenance": "30VNFoods Validation / Chao long",
+    "license": "RESTRICTED_NON_COMMERCIAL (MIT code, academic research)",
+    "ground_truth_labels": [
+      "chao_long"
+    ],
+    "num_objects": 1,
+    "is_food": true
+  },
+  {
+    "id": "EXP-26",
+    "filename": "eval_26_multi_1.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1005_jpg.rf.fbf60c10963dff7b1ed508417a67be1e.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "banh_mi",
+      "banh_mi"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "banh_mi",
+        "box": [
+          0.1254,
+          0.1676,
+          0.0008,
+          0.1039
+        ]
+      },
+      {
+        "label": "banh_mi",
+        "box": [
+          0.1172,
+          0.4102,
+          0.8375,
+          0.4984
+        ]
+      }
+    ],
+    "num_objects": 2,
+    "is_food": true
+  },
+  {
+    "id": "EXP-27",
+    "filename": "eval_27_multi_2.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1008_jpg.rf.59ca3babe2a455f7cdddc832e9683a58.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "banh_mi",
+      "banh_mi"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "banh_mi",
+        "box": [
+          0.2531,
+          0.3891,
+          0.6375,
+          0.5156
+        ]
+      },
+      {
+        "label": "banh_mi",
+        "box": [
+          0.0059,
+          0.3238,
+          0.443,
+          0.3914
+        ]
+      }
+    ],
+    "num_objects": 2,
+    "is_food": true
+  },
+  {
+    "id": "EXP-28",
+    "filename": "eval_28_multi_3.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1015_jpg.rf.1b4759037f34620f11a38c24df96bdfc.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "banh_cuon",
+      "banh_cuon",
+      "banh_cuon"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "banh_cuon",
+        "box": [
+          0.2027,
+          0.3594,
+          0.457,
+          0.3422
+        ]
+      },
+      {
+        "label": "banh_cuon",
+        "box": [
+          0.132,
+          0.002,
+          0.4313,
+          0.2586
+        ]
+      },
+      {
+        "label": "banh_cuon",
+        "box": [
+          0.7316,
+          0.0879,
+          0.2664,
+          0.3648
+        ]
+      }
+    ],
+    "num_objects": 3,
+    "is_food": true
+  },
+  {
+    "id": "EXP-29",
+    "filename": "eval_29_multi_4.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1028_jpg.rf.5b8744b20c32fba9c6b15411250b9316.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "chao_long",
+      "chao_long"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "chao_long",
+        "box": [
+          0.1762,
+          0.0441,
+          0.407,
+          0.2789
+        ]
+      },
+      {
+        "label": "chao_long",
+        "box": [
+          0.2965,
+          0.4961,
+          0.543,
+          0.4781
+        ]
+      }
+    ],
+    "num_objects": 2,
+    "is_food": true
+  },
+  {
+    "id": "EXP-30",
+    "filename": "eval_30_multi_5.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1053_jpg.rf.367b797de4dd79c6ce62d67e37de1408.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "chao_long",
+      "chao_long"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "chao_long",
+        "box": [
+          0.0234,
+          0.5164,
+          0.6625,
+          0.4813
+        ]
+      },
+      {
+        "label": "chao_long",
+        "box": [
+          0.1234,
+          0.0043,
+          0.5344,
+          0.3133
+        ]
+      }
+    ],
+    "num_objects": 2,
+    "is_food": true
+  },
+  {
+    "id": "EXP-31",
+    "filename": "eval_31_multi_6.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1067_jpg.rf.259b54023ddbebaf5f0638041d9f9feb.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "chao_long",
+      "chao_long",
+      "chao_long"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "chao_long",
+        "box": [
+          0.4048,
+          0.5474,
+          0.5104,
+          0.5404
+        ]
+      },
+      {
+        "label": "chao_long",
+        "box": [
+          0.0793,
+          0.0,
+          0.1415,
+          0.1268
+        ]
+      },
+      {
+        "label": "chao_long",
+        "box": [
+          0.3419,
+          0.0417,
+          0.5904,
+          0.2543
+        ]
+      }
+    ],
+    "num_objects": 3,
+    "is_food": true
+  },
+  {
+    "id": "EXP-32",
+    "filename": "eval_32_multi_7.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1078_jpg.rf.cdcfc2504cdffacc54e03bb1ace82c9f.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "banh_mi",
+      "banh_mi",
+      "banh_mi"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "banh_mi",
+        "box": [
+          0.5719,
+          0.3742,
+          0.3781,
+          0.4484
+        ]
+      },
+      {
+        "label": "banh_mi",
+        "box": [
+          0.0484,
+          0.4344,
+          0.4047,
+          0.4859
+        ]
+      },
+      {
+        "label": "banh_mi",
+        "box": [
+          0.2684,
+          0.025,
+          0.3977,
+          0.2719
+        ]
+      }
+    ],
+    "num_objects": 3,
+    "is_food": true
+  },
+  {
+    "id": "EXP-33",
+    "filename": "eval_33_multi_8.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1083_jpg.rf.8b1bcd69790e585a08c93cbec7a026a8.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "banh_mi",
+      "banh_mi",
+      "banh_mi",
+      "banh_mi"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "banh_mi",
+        "box": [
+          0.0625,
+          0.0,
+          0.275,
+          0.2328
+        ]
+      },
+      {
+        "label": "banh_mi",
+        "box": [
+          0.5145,
+          0.1922,
+          0.4852,
+          0.3797
+        ]
+      },
+      {
+        "label": "banh_mi",
+        "box": [
+          0.4012,
+          0.6348,
+          0.5789,
+          0.3648
+        ]
+      },
+      {
+        "label": "banh_mi",
+        "box": [
+          0.0,
+          0.4719,
+          0.2109,
+          0.2031
+        ]
+      }
+    ],
+    "num_objects": 4,
+    "is_food": true
+  },
+  {
+    "id": "EXP-34",
+    "filename": "eval_34_multi_9.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1101_jpg.rf.98fe73edb9cca137d2ac80a5426de8fc.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "bun_bo_hue",
+      "bun_bo_hue"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "bun_bo_hue",
+        "box": [
+          0.3137,
+          0.3895,
+          0.3602,
+          0.5602
+        ]
+      },
+      {
+        "label": "bun_bo_hue",
+        "box": [
+          0.3211,
+          0.3914,
+          0.3312,
+          0.5594
+        ]
+      }
+    ],
+    "num_objects": 2,
+    "is_food": true
+  },
+  {
+    "id": "EXP-35",
+    "filename": "eval_35_multi_10.jpg",
+    "type": "multi_dish_yolo_gt",
+    "provenance": "Vietnamese Street Food (HuggingFace / Roboflow 1122_jpg.rf.59af74ea38792f6d569b0d045b3cc74d.txt)",
+    "license": "VERIFIED_PERMITTED (CC BY 4.0)",
+    "ground_truth_labels": [
+      "bun_bo_hue",
+      "bun_bo_hue",
+      "bun_bo_hue"
+    ],
+    "ground_truth_boxes": [
+      {
+        "label": "bun_bo_hue",
+        "box": [
+          0.2609,
+          0.5016,
+          0.4859,
+          0.3484
+        ]
+      },
+      {
+        "label": "bun_bo_hue",
+        "box": [
+          0.6945,
+          0.2652,
+          0.2047,
+          0.1414
+        ]
+      },
+      {
+        "label": "bun_bo_hue",
+        "box": [
+          0.2488,
+          0.2008,
+          0.1711,
+          0.1094
+        ]
+      }
+    ],
+    "num_objects": 3,
+    "is_food": true
+  },
+  {
+    "id": "EXP-36",
+    "filename": "eval_36_unknown_salad.png",
+    "type": "unknown_dish",
+    "provenance": "NutriLens App Assets (Unsplash CC0 / Public Domain)",
+    "license": "VERIFIED_PERMITTED (MIT / App Asset)",
+    "ground_truth_labels": [],
+    "num_objects": 0,
+    "is_food": false
+  },
+  {
+    "id": "EXP-37",
+    "filename": "eval_37_unknown_dish.png",
+    "type": "unknown_dish",
+    "provenance": "Evaluation Fixtures",
+    "license": "VERIFIED_PERMITTED (MIT)",
+    "ground_truth_labels": [],
+    "num_objects": 0,
+    "is_food": false
+  },
+  {
+    "id": "EXP-38",
+    "filename": "eval_38_nonfood_wallpaper.png",
+    "type": "non_food",
+    "provenance": "NutriLens App Assets",
+    "license": "VERIFIED_PERMITTED (MIT)",
+    "ground_truth_labels": [],
+    "num_objects": 0,
+    "is_food": false
+  },
+  {
+    "id": "EXP-39",
+    "filename": "eval_39_nonfood_water_glass.png",
+    "type": "non_food",
+    "provenance": "NutriLens App Assets",
+    "license": "VERIFIED_PERMITTED (MIT)",
+    "ground_truth_labels": [],
+    "num_objects": 0,
+    "is_food": false
+  }
+]

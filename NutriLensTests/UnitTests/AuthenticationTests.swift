@@ -326,7 +326,8 @@ final class AuthenticationTests: XCTestCase {
     }
 
     func testPasswordResetInProductionRepoThrowsBackendUnavailable() async {
-        let repo = AuthenticationRepository()
+        let unconfiguredProvider = SupabaseClientProvider(configuration: SupabaseConfiguration(url: nil, publishableKey: nil))
+        let repo = AuthenticationRepository(clientProvider: unconfiguredProvider)
         let resetUseCase = RequestPasswordResetUseCase(repository: repo)
 
         do {
@@ -344,7 +345,8 @@ final class AuthenticationTests: XCTestCase {
     }
 
     func testProductionRepoLoginThrowsBackendUnavailable() async {
-        let repo = AuthenticationRepository()
+        let unconfiguredProvider = SupabaseClientProvider(configuration: SupabaseConfiguration(url: nil, publishableKey: nil))
+        let repo = AuthenticationRepository(clientProvider: unconfiguredProvider)
         let loginUseCase = LoginUseCase(repository: repo)
 
         do {
@@ -362,7 +364,8 @@ final class AuthenticationTests: XCTestCase {
     }
 
     func testProductionRepoRegistrationThrowsBackendUnavailable() async {
-        let repo = AuthenticationRepository()
+        let unconfiguredProvider = SupabaseClientProvider(configuration: SupabaseConfiguration(url: nil, publishableKey: nil))
+        let repo = AuthenticationRepository(clientProvider: unconfiguredProvider)
         let registerUseCase = RegisterUseCase(repository: repo)
 
         do {

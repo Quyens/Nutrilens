@@ -14,7 +14,9 @@ public struct AccountManagementView: View {
 
     @AppStorage("nutrilens_biometrics_lock") private var isBiometricsEnabled: Bool = false
     @State private var showingCacheClearedAlert: Bool = false
-    @State private var showingExportAlert: Bool = false
+    @State private var showingExportOptions: Bool = false
+    @State private var exportedFileURL: URL?
+    @State private var exportErrorMessage: String?
 
     public init(viewModel: AuthViewModel, onDismiss: @escaping () -> Void) {
         self.viewModel = viewModel
@@ -22,15 +24,7 @@ public struct AccountManagementView: View {
     }
 
     public var body: some View {
-        ZStack(alignment: .top) {
-            // MARK: - Full Botanical Wallpaper (100% Background)
-            Image("botanical_wallpaper")
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
                 // MARK: - 0. Custom Top Navigation Bar (Safe below Dynamic Island)
                 HStack {
                     HStack(spacing: 8) {
@@ -68,7 +62,7 @@ public struct AccountManagementView: View {
                     }
                 }
                 .padding(.horizontal, AppSpacing.screenHorizontal)
-                .padding(.top, 54)
+                .padding(.top, 8)
                 .padding(.bottom, 8)
 
                 ScrollView(showsIndicators: false) {
@@ -86,6 +80,9 @@ public struct AccountManagementView: View {
                         // MARK: - 4. Data & Storage Management Card
                         dataAndStorageCard
 
+                        // MARK: - 4B. Cloud Synchronization Card
+                        cloudSyncCard
+
                         // MARK: - 5. Session Actions (Log Out / Switch Account)
                         sessionActionCard
 
@@ -99,8 +96,14 @@ public struct AccountManagementView: View {
                     .padding(.horizontal, AppSpacing.screenHorizontal)
                     .padding(.top, 4)
                 }
-            }
         }
+        .background(
+            Image("botanical_wallpaper")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+        )
         .confirmationDialog(
             "Đăng xuất khỏi NutriLens?",
             isPresented: $viewModel.showingLogoutConfirmation,
@@ -138,13 +141,48 @@ public struct AccountManagementView: View {
         } message: {
             Text("Bộ nhớ đệm hình ảnh và kết quả suy luận tạm thời đã được giải phóng.")
         }
-        .alert("Xuất dữ liệu dinh dưỡng", isPresented: $showingExportAlert) {
-            Button("Đồng ý", role: .cancel) {}
+        .confirmationDialog("Xuất dữ liệu dinh dưỡng", isPresented: $showingExportOptions, titleVisibility: .visible) {
+            Button("Xuất file CSV (Excel / Numbers)") {
+                Task { await exportMeals(format: .csv) }
+            }
+            Button("Xuất file JSON") {
+                Task { await exportMeals(format: .json) }
+            }
+            Button("Hủy", role: .cancel) {}
         } message: {
-            Text("Tính năng xuất báo cáo JSON / CSV đang chuẩn bị tệp. Bạn có thể lưu vào Tệp (Files) hoặc gửi qua AirDrop.")
+            Text("Xuất toàn bộ lịch sử bữa ăn và dinh dưỡng từ SwiftData để lưu vào Tệp hoặc chia sẻ qua AirDrop.")
+        }
+        .sheet(isPresented: Binding(
+            get: { exportedFileURL != nil },
+            set: { if !$0 { exportedFileURL = nil } }
+        )) {
+            if let url = exportedFileURL {
+                ShareActivityView(activityItems: [url])
+            }
+        }
+        .alert("Không thể xuất dữ liệu", isPresented: Binding(
+            get: { exportErrorMessage != nil },
+            set: { if !$0 { exportErrorMessage = nil } }
+        )) {
+            Button("Đóng", role: .cancel) {}
+        } message: {
+            Text(exportErrorMessage ?? "")
+        }
+        .confirmationDialog(
+            "Đồng bộ dữ liệu cục bộ lên tài khoản?",
+            isPresented: $viewModel.showingMigrateGuestConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Đồng bộ dữ liệu lên đám mây") {
+                Task { await viewModel.migrateGuestDataToCloud() }
+            }
+            Button("Hủy", role: .cancel) {}
+        } message: {
+            Text("Các bữa ăn, món tự tạo và công thức đã lưu cục bộ sẽ được tải lên tài khoản Supabase của bạn. Hành động này giữ nguyên dữ liệu trên máy.")
         }
         .task {
             await viewModel.loadSession()
+            viewModel.refreshSyncState()
         }
     }
 
@@ -376,6 +414,15 @@ public struct AccountManagementView: View {
                     }
                 }
                 .tint(AppColors.primary)
+                .onChange(of: isBiometricsEnabled) { _, newValue in
+                    guard newValue else { return }
+                    Task {
+                        let verified = await BiometricAuthService.authenticate(reason: "Xác thực Face ID để bật khóa bảo mật NutriLens")
+                        if !verified {
+                            isBiometricsEnabled = false
+                        }
+                    }
+                }
 
                 Divider().padding(.vertical, 8)
 
@@ -394,6 +441,92 @@ public struct AccountManagementView: View {
                     title: "Thiết bị hiện tại",
                     value: "iPhone (iOS 18) • Đang hoạt động"
                 )
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color.white)
+                .shadow(color: Color.black.opacity(0.04), radius: 10, x: 0, y: 3)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppColors.border, lineWidth: 1))
+    }
+
+    // MARK: - 4B. Cloud Synchronization Card
+    private var cloudSyncCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Đồng bộ đám mây (Supabase)")
+                .font(AppTypography.headline)
+                .foregroundColor(AppColors.textPrimary)
+
+            VStack(spacing: 0) {
+                AccountInfoRow(
+                    icon: "icloud.fill",
+                    title: "Trạng thái đồng bộ",
+                    value: viewModel.syncStatus.displayText
+                )
+
+                if viewModel.pendingSyncCount > 0 {
+                    Divider().padding(.vertical, 8)
+                    AccountInfoRow(
+                        icon: "arrow.triangle.2.circlepath",
+                        title: "Thay đổi chờ đồng bộ",
+                        value: "\(viewModel.pendingSyncCount) mục"
+                    )
+                }
+
+                if viewModel.isAuthenticated && !viewModel.isGuest {
+                    Divider().padding(.vertical, 8)
+                    Button {
+                        Task { await viewModel.synchronizeNow() }
+                    } label: {
+                        HStack(spacing: 12) {
+                            ZStack {
+                                Circle()
+                                    .fill(AppColors.surfaceSecondary)
+                                    .frame(width: 32, height: 32)
+                                Image(systemName: "arrow.clockwise.icloud.fill")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(AppColors.primary)
+                            }
+                            Text("Đồng bộ ngay")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(AppColors.textPrimary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(AppColors.textTertiary)
+                        }
+                    }
+
+                    Divider().padding(.vertical, 8)
+                    Button {
+                        viewModel.showingMigrateGuestConfirmation = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            ZStack {
+                                Circle()
+                                    .fill(AppColors.surfaceSecondary)
+                                    .frame(width: 32, height: 32)
+                                Image(systemName: "icloud.and.arrow.up.fill")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(AppColors.forestGreen)
+                            }
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Chuyển dữ liệu cục bộ lên tài khoản")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(AppColors.textPrimary)
+                                Text("Tải các bữa ăn đã lưu trước khi đăng nhập")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(AppColors.textSecondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(AppColors.textTertiary)
+                        }
+                    }
+                }
             }
         }
         .padding(16)
@@ -424,7 +557,7 @@ public struct AccountManagementView: View {
 
                 // Export Data Row
                 Button {
-                    showingExportAlert = true
+                    showingExportOptions = true
                 } label: {
                     HStack(spacing: 12) {
                         ZStack {
@@ -665,3 +798,30 @@ private struct AccountInfoRow: View {
         }
     }
 }
+
+private extension AccountManagementView {
+    @MainActor
+    func exportMeals(format: ExportFileFormat) async {
+        do {
+            let repo = MealRepository()
+            let meals = try await repo.fetchAllMeals()
+            exportedFileURL = try NutritionDataExportService.exportMeals(meals, format: format)
+        } catch {
+            exportErrorMessage = error.localizedDescription
+        }
+    }
+}
+
+#if canImport(UIKit)
+import UIKit
+
+private struct ShareActivityView: UIViewControllerRepresentable {
+    let activityItems: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+#endif

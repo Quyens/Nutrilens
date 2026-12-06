@@ -84,7 +84,35 @@ public struct VietnameseDishProfile: Identifiable, Equatable, Hashable, Sendable
         return baseItem
     }
 
-    /// Resolves authentic Vietnamese food photography asset name
+    /// True only when a dedicated, dish-accurate photograph exists in Assets.xcassets.
+    public var hasVerifiedPhoto: Bool {
+        switch slug {
+        case "pho", "pho_bo", "dish_pho",
+             "banh_mi", "dish_banh_mi",
+             "bun_cha", "dish_bun_cha",
+             "com_tam", "dish_com_tam":
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Category-appropriate SF Symbol for dishes without a dedicated bundled photo.
+    public var categorySystemIcon: String {
+        if category.contains("Nước") || category.contains("Bún") || category.contains("Canh") {
+            return "bowl.fill"
+        } else if category.contains("Cơm") || category.contains("Xôi") || category.contains("Mặn") {
+            return "fork.knife"
+        } else if category.contains("Bánh") {
+            return "takeoutbag.and.cup.and.straw.fill"
+        } else if category.contains("Tráng") || category.contains("Chè") {
+            return "cup.and.saucer.fill"
+        } else {
+            return "leaf.fill"
+        }
+    }
+
+    /// Resolves authentic Vietnamese food photography asset name (non-empty fallback for tests)
     public var assetImageName: String {
         switch slug {
         case "pho", "pho_bo", "dish_pho":
