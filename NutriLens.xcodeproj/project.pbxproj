@@ -266,6 +266,10 @@
 		FC191D8FDF9C8DEABCE52B7C /* NutriLens/Domain/Entities/IngredientVerificationStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBCBA4B2EFCF1EA0B94C7D5C /* NutriLens/Domain/Entities/IngredientVerificationStatus.swift */; };
 		FE17B5C55F84E828B280B184 /* NutriLens/Core/DesignSystem/AppSpacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E619DF4F7B9D8B2661D840F /* NutriLens/Core/DesignSystem/AppSpacing.swift */; };
 		FFFB0241C56062D33AE81E47 /* NutriLens/Domain/Entities/AuthError.swift in Sources */ = {isa = PBXBuildFile; fileRef = B583D04DD052B46FC10707FB /* NutriLens/Domain/Entities/AuthError.swift */; };
+		B10000000000000000000002 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift */; };
+		B10000000000000000000003 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift */; };
+		B10000000000000000000005 /* NutriLensWidget/NutriLensWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* NutriLensWidget/NutriLensWidget.swift */; };
+		B10000000000000000000007 /* NutriLensWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* NutriLensWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -283,7 +287,28 @@
 			remoteGlobalIDString = 77474958807A89E8DD56E424;
 			remoteInfo = NutriLens;
 		};
+		B10000000000000000000011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D64A84D89426E78528159384 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1000000000000000000000C;
+			remoteInfo = NutriLensWidget;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B10000000000000000000008 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B10000000000000000000007 /* NutriLensWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		BB1122334455667788990099 /* NutriLens/Core/Utilities/WikimediaFoodImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Core/Utilities/WikimediaFoodImageService.swift; sourceTree = "<group>"; };
@@ -547,6 +572,10 @@
 		FC5CE4970C1FD90B577407C9 /* NutriLens/Domain/UseCases/RequestPasswordResetUseCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Domain/UseCases/RequestPasswordResetUseCase.swift; sourceTree = "<group>"; };
 		FCCD52B726C8A31CB47D5880 /* NutriLens/AI/Prediction/MultiFoodDetectionPipelineProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/AI/Prediction/MultiFoodDetectionPipelineProtocol.swift; sourceTree = "<group>"; };
 		FE1B125EC1E10E92AB6E733F /* NutriLens/Data/Repositories/HydrationRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Data/Repositories/HydrationRepository.swift; sourceTree = "<group>"; };
+		B10000000000000000000001 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Core/Utilities/WidgetSnapshotService.swift; sourceTree = "<group>"; };
+		B10000000000000000000004 /* NutriLensWidget/NutriLensWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLensWidget/NutriLensWidget.swift; sourceTree = "<group>"; };
+		B10000000000000000000012 /* NutriLensWidget/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = NutriLensWidget/Info.plist; sourceTree = "<group>"; };
+		B10000000000000000000006 /* NutriLensWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NutriLensWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -566,6 +595,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F97DB24DAB6A18038CE8BB3B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000000000000000000000A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -857,6 +893,9 @@
 				798B277B4B096D1F72B35A4D /* NutriLens/Domain/Entities/UserDietaryProfile.swift */,
 				686424683C03721F1776789D /* NutriLens/Domain/Entities/UserProfile.swift */,
 				0D3633D9DBF2BDDA2A845455 /* NutriLens/Domain/Entities/WeeklyMealPlan.swift */,
+				B10000000000000000000001 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift */,
+				B10000000000000000000004 /* NutriLensWidget/NutriLensWidget.swift */,
+				B10000000000000000000012 /* NutriLensWidget/Info.plist */,
 				8FB74865798B2750874D5A37 /* NutriLens/Resources/Assets.xcassets */,
 				A1B2C3D4E5F6000000000001 /* NutriLens/Resources/PrivacyInfo.xcprivacy */,
 				D67F83CDAB485422DD917C3A /* NutriLens/AI/Models/FoodClassifier.mlmodelc */,
@@ -873,6 +912,7 @@
 				3F93017162986AF0B91B4056 /* NutriLens.app */,
 				0F0937D2AB65F3DF40556AB0 /* NutriLensTests.xctest */,
 				E12DD9C9B2D7EB39AFDD6A5C /* NutriLensUITests.xctest */,
+				B10000000000000000000006 /* NutriLensWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -895,10 +935,12 @@
 				8D005B7E8C1803B87C6A880B /* Sources */,
 				D0FF03998DDA8DDBDFA28B8E /* Frameworks */,
 				0207193729E38E6EF817DE3E /* Resources */,
+				B10000000000000000000008 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B10000000000000000000010 /* PBXTargetDependency */,
 			);
 			name = NutriLens;
 			productName = NutriLens;
@@ -941,6 +983,23 @@
 			productReference = E12DD9C9B2D7EB39AFDD6A5C /* NutriLensUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		B1000000000000000000000C /* NutriLensWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000000D /* Build configuration list for PBXNativeTarget "NutriLensWidget" */;
+			buildPhases = (
+				B10000000000000000000009 /* Sources */,
+				B1000000000000000000000A /* Frameworks */,
+				B1000000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NutriLensWidget;
+			productName = NutriLensWidget;
+			productReference = B10000000000000000000006 /* NutriLensWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -981,6 +1040,7 @@
 			projectRoot = "";
 			targets = (
 				77474958807A89E8DD56E424 /* NutriLens */,
+				B1000000000000000000000C /* NutriLensWidget */,
 				9E13AB26875522601988C150 /* NutriLensTests */,
 				BFA33FD48E7626FFDBDF46AB /* NutriLensUITests */,
 			);
@@ -1008,6 +1068,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		586F28D51A802E81A036BAD8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000000000000000000000B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1044,6 +1111,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B10000000000000000000002 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift in Sources */,
 				33F8B3591A7D1ACB7765B113 /* NutriLens/Core/DesignSystem/AIConfidenceIndicator.swift in Sources */,
 				1153833F87ED26362F375BD3 /* NutriLens/Core/DesignSystem/AppColors.swift in Sources */,
 				1C542CE60D8F5F389844FB7F /* NutriLens/Core/DesignSystem/AppRadius.swift in Sources */,
@@ -1291,6 +1359,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B10000000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000005 /* NutriLensWidget/NutriLensWidget.swift in Sources */,
+				B10000000000000000000003 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -1303,6 +1380,11 @@
 			isa = PBXTargetDependency;
 			target = 77474958807A89E8DD56E424 /* NutriLens */;
 			targetProxy = 29118AA04B63731A915B731C /* PBXContainerItemProxy */;
+		};
+		B10000000000000000000010 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B1000000000000000000000C /* NutriLensWidget */;
+			targetProxy = B10000000000000000000011 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1448,6 +1530,50 @@
 			};
 			name = Release;
 		};
+		B1000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NutriLensWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leonb.nutrilens.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		B1000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NutriLensWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leonb.nutrilens.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1483,6 +1609,15 @@
 			buildConfigurations = (
 				56EA2DDD7EA6B62E92CB9329 /* Debug */,
 				F8C11F1832EF84A327194F08 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1000000000000000000000D /* Build configuration list for PBXNativeTarget "NutriLensWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000000000000000000000E /* Debug */,
+				B1000000000000000000000F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

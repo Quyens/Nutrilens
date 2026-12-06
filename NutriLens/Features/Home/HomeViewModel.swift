@@ -76,6 +76,7 @@ public final class HomeViewModel: ObservableObject {
             self.userProfile = profile
             self.computeWeeklyNutrition(allMeals: allMeals, targetCalories: profile.dailyCalorieTarget)
             self.state = .success(summary)
+            self.syncWidgetSnapshot(summary: summary)
         } catch let err as AppError {
             self.state = .failure(err)
         } catch {
@@ -108,6 +109,9 @@ public final class HomeViewModel: ObservableObject {
         let updated = min(max(self.waterIntakeLiters + liters, 0), 5.0)
         self.waterIntakeLiters = (updated * 10).rounded() / 10
         UserDefaults.standard.set(self.waterIntakeLiters, forKey: todayWaterKey)
+        if case .success(let summary) = state {
+            syncWidgetSnapshot(summary: summary)
+        }
 
         if liters > 0 {
             Task {
@@ -124,6 +128,9 @@ public final class HomeViewModel: ObservableObject {
         let updated = min(max(liters, 0), 5.0)
         self.waterIntakeLiters = (updated * 10).rounded() / 10
         UserDefaults.standard.set(self.waterIntakeLiters, forKey: todayWaterKey)
+        if case .success(let summary) = state {
+            syncWidgetSnapshot(summary: summary)
+        }
     }
 
     public func deleteMeal(id: UUID) async {
@@ -174,5 +181,19 @@ public final class HomeViewModel: ObservableObject {
         self.weeklyDays = days
         self.weeklyAverageCalories = daysWithMealsCount > 0 ? (totalCal / Double(daysWithMealsCount)) : 0
         self.weeklyTotalMealsCount = totalMealsCount
+    }
+
+    private func syncWidgetSnapshot(summary: NutritionSummary) {
+        let snapshot = DailyNutritionWidgetSnapshot(
+            consumedCalories: Int(summary.consumedCalories.rounded()),
+            calorieGoal: Int(max(1, summary.targetCalories).rounded()),
+            proteinGrams: Int(summary.consumedProteinGrams.rounded()),
+            carbGrams: Int(summary.consumedCarbGrams.rounded()),
+            fatGrams: Int(summary.consumedFatGrams.rounded()),
+            waterMl: Int((waterIntakeLiters * 1000.0).rounded()),
+            waterGoalMl: 2000,
+            mealCount: todaysMeals.count
+        )
+        WidgetSnapshotService.save(snapshot)
     }
 }

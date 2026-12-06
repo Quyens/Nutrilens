@@ -174,6 +174,9 @@ public struct MainTabView: View {
             )
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("nutrilens.openScanTab"))) { _ in
+            selectedTab = .scan
+        }
         .fullScreenCover(isPresented: $isPresentingManualLog) {
             LogMealView(
                 viewModel: LogMealViewModel(

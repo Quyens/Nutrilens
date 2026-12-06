@@ -54,6 +54,10 @@ struct NutriLensApp: App {
                 }
             }
             .onOpenURL { url in
+                if url.scheme == "nutrilens", url.host == "scan" {
+                    NotificationCenter.default.post(name: Notification.Name("nutrilens.openScanTab"), object: nil)
+                    return
+                }
                 guard let client = environment.supabaseClientProvider.client else { return }
                 client.auth.handle(url)
             }
