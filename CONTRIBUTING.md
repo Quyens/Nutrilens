@@ -17,7 +17,7 @@ Dự án áp dụng mô hình phân nhánh chuẩn **GitHub Flow / Feature Branc
 
 ## 2. Quy Chuẩn Đặt Tên Commit (Conventional Commits Standard)
 
-Toàn bộ các thành viên nhóm (`Quyens`, `thuan5587`, `Thai1123`) thống nhất tuân thủ chuẩn **Conventional Commits v1.0.0** cho các commit mới:
+Toàn bộ các thành viên nhóm (`Quyens`, `thuan5587`, `Thai1123`, `levantien266`, `thien2407`) thống nhất tuân thủ chuẩn **Conventional Commits v1.0.0** cho các commit mới:
 
 ### 2.1. Cấu Trúc Thông Điệp Commit
 ```text
@@ -61,9 +61,11 @@ Toàn bộ các thành viên nhóm (`Quyens`, `thuan5587`, `Thai1123`) thống n
 
 | Thành viên | GitHub Account | Vai trò dự án | Thẩm quyền chính |
 | :--- | :--- | :--- | :--- |
-| **Trần Văn Quyền** | `@Quyens` | Project Manager / Tech Lead | Quản trị Repo, Duyệt PR chính, Cấu hình CI/CD, Điều phối WBS |
-| **Nguyễn Thanh Thuận** | `@thuan5587` | Data & Backend Lead / QA | Quản trị Dữ liệu Món ăn, Kiểm thử UAT, Review PR Domain & Data |
+| **Trần Văn Quyền** | `@Quyens` | Project Manager / Tech Lead | Quản trị Repo, Duyệt PR chính, Kiến trúc lõi, AI Pipeline v2 & SAHI, SyncEngine, WidgetKit |
+| **Nguyễn Thanh Thuận** | `@thuan5587` | Data & Backend Lead / QA | Quản trị Dữ liệu Món ăn, Supabase Schema/RLS, Kiểm thử UAT, Review PR Domain & Data |
 | **Thái** | `@Thai1123` | Mobile UI/UX & AI Engineer | Thiết kế giao diện Botanical, Tích hợp Model Core ML, Review UI |
+| **Lê Văn Tiến** | `@levantien266` | Support UI & Feature Engineer | Hỗ trợ UI phụ trợ (`MultiFoodReviewSheet`, Export CSV/JSON, Nhắc nhở bữa ăn) & Fixtures |
+| **Thiện** | `@thien2407` | QA & Support Engineer | Bộ dữ liệu kiểm thử mở rộng (`ExpandedEvaluation`), Privacy Manifest, Việt hóa UI & Kiểm thử |
 
 ---
 
