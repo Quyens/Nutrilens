@@ -196,7 +196,7 @@ public struct QuickAddMealSheet: View {
         } label: {
             HStack(spacing: 12) {
                 // Dish Thumbnail
-                dishThumbnail(slug: dish.slug)
+                QuickAddDishPhotoView(dish: dish)
                     .frame(width: 58, height: 58)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm))
 
@@ -375,5 +375,67 @@ public struct QuickAddMealSheet: View {
         case .dinner: return "🌙"
         case .snack: return "☕️"
         }
+    }
+}
+
+private struct QuickAddDishPhotoView: View {
+    let dish: VietnameseDishProfile
+    #if canImport(UIKit)
+    @State private var remoteImage: UIImage? = nil
+    #endif
+
+    private var bundledAssetName: String? {
+        let slug = dish.slug.lowercased()
+        let name = dish.vietnameseName.lowercased()
+        if slug == "pho" || name.contains("phở") { return "pho_photo" }
+        if slug == "banh_mi" || name.contains("bánh mì") { return "banh_mi_photo" }
+        if slug == "com_tam" || name.contains("cơm tấm") { return "com_tam_photo" }
+        if slug == "bun_thit_nuong" || name.contains("bún chả") || name.contains("bún thịt nướng") { return "bun_cha_photo" }
+        if slug == "goi_cuon" || name.contains("gỏi") || name.contains("salad") { return "banner_salad" }
+        return nil
+    }
+
+    var body: some View {
+        #if canImport(UIKit)
+        Group {
+            if let exact = UIImage(named: dish.slug) {
+                Image(uiImage: exact)
+                    .resizable()
+                    .scaledToFill()
+            } else if let asset = bundledAssetName, let bundled = UIImage(named: asset) {
+                Image(uiImage: bundled)
+                    .resizable()
+                    .scaledToFill()
+            } else if let img = remoteImage ?? WikimediaFoodImageService.shared.cachedMemoryImage(for: dish.slug) {
+                Image(uiImage: img)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    AppColors.primaryGreen.opacity(0.12)
+                    Image(systemName: "fork.knife")
+                        .font(.system(size: 20))
+                        .foregroundColor(AppColors.primaryGreen)
+                }
+            }
+        }
+        .task(id: dish.slug) {
+            guard UIImage(named: dish.slug) == nil, bundledAssetName == nil else { return }
+            if let cached = WikimediaFoodImageService.shared.cachedMemoryImage(for: dish.slug) {
+                remoteImage = cached
+                return
+            }
+            if let fetched = await WikimediaFoodImageService.shared.loadImage(for: dish) {
+                remoteImage = fetched
+            }
+        }
+        #else
+        ZStack {
+            AppColors.primaryGreen.opacity(0.12)
+            Image(systemName: "fork.knife")
+                .font(.system(size: 20))
+                .foregroundColor(AppColors.primaryGreen)
+        }
+        #endif
     }
 }
