@@ -27,6 +27,8 @@ public struct HomeView: View {
     @State private var showingSmartSuggestions: Bool = false
     @State private var showingNutriCoach: Bool = false
     @State private var showingWeightTracker: Bool = false
+    @State private var showingNotifications: Bool = false
+    @State private var hasUnreadNotifications: Bool = true
 
     public init(
         viewModel: HomeViewModel,
@@ -69,6 +71,11 @@ public struct HomeView: View {
                             } else {
                                 showingFoodExplorer = true
                             }
+                        },
+                        hasUnreadNotifications: hasUnreadNotifications,
+                        onOpenNotifications: {
+                            showingNotifications = true
+                            hasUnreadNotifications = false
                         }
                     )
                     .padding(.horizontal, AppSpacing.screenHorizontal)
@@ -216,6 +223,26 @@ public struct HomeView: View {
                     }
                 )
             }
+            .sheet(isPresented: $showingNotifications) {
+                let summary: NutritionSummary = {
+                    if case .success(let s) = viewModel.state { return s }
+                    return NutritionSummary(
+                        consumedCalories: 0,
+                        targetCalories: viewModel.userProfile.dailyCalorieTarget,
+                        consumedProteinGrams: 0,
+                        targetProteinGrams: 100,
+                        consumedCarbGrams: 0,
+                        targetCarbGrams: 250,
+                        consumedFatGrams: 0,
+                        targetFatGrams: 65
+                    )
+                }()
+                HomeNotificationCenterSheet(
+                    summary: summary,
+                    waterLiters: viewModel.waterIntakeLiters,
+                    mealCount: viewModel.todaysMeals.count
+                )
+            }
             .toolbar(.hidden, for: .navigationBar)
             .navigationBarHidden(true)
             .refreshable {
@@ -304,6 +331,8 @@ private struct NutriLensBrandMark: View {
 private struct BrandHeader: View {
     let onOpenSettings: (() -> Void)?
     let onOpenFoodExplorer: (() -> Void)?
+    let hasUnreadNotifications: Bool
+    let onOpenNotifications: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
@@ -345,6 +374,7 @@ private struct BrandHeader: View {
                     #if canImport(UIKit)
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     #endif
+                    onOpenNotifications()
                 }) {
                     ZStack(alignment: .topTrailing) {
                         Circle()
@@ -357,11 +387,12 @@ private struct BrandHeader: View {
                             .foregroundColor(Color(red: 0.12, green: 0.42, blue: 0.28))
                             .frame(width: 40, height: 40)
 
-                        // Red Notification Badge Dot (Top-Right edge of circle)
-                        Circle()
-                            .fill(Color(red: 0.94, green: 0.22, blue: 0.22)) // Bright notification red #EF3838
-                            .frame(width: 8, height: 8)
-                            .offset(x: -2, y: 3)
+                        if hasUnreadNotifications {
+                            Circle()
+                                .fill(Color(red: 0.94, green: 0.22, blue: 0.22))
+                                .frame(width: 8, height: 8)
+                                .offset(x: -2, y: 3)
+                        }
                     }
                 }
                 .accessibilityLabel("Thông báo")
@@ -2296,6 +2327,138 @@ private struct DraggableNutriCoachBubble: View {
                 onTap()
             }
             .accessibilityLabel("Mở trợ lý NutriCoach AI")
+        }
+    }
+}
+
+// MARK: - In-App Notification Center Sheet
+private struct HomeNotificationItem: Identifiable {
+    let id = UUID()
+    let icon: String
+    let tint: Color
+    let title: String
+    let body: String
+    let timeLabel: String
+}
+
+private struct HomeNotificationCenterSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let summary: NutritionSummary
+    let waterLiters: Double
+    let mealCount: Int
+    @State private var reminderSynced: Bool = false
+
+    private var notifications: [HomeNotificationItem] {
+        var list: [HomeNotificationItem] = []
+        let remCal = max(0, Int((summary.targetCalories - summary.consumedCalories).rounded()))
+        let remPro = max(0, Int((summary.targetProteinGrams - summary.consumedProteinGrams).rounded()))
+
+        if remCal == 0 {
+            list.append(HomeNotificationItem(
+                icon: "checkmark.seal.fill",
+                tint: AppColors.primary,
+                title: "Hoàn thành mục tiêu Calo hôm nay",
+                body: "Bạn đã nạp \(Int(summary.consumedCalories))/\(Int(summary.targetCalories)) kcal qua \(mealCount) bữa ăn.",
+                timeLabel: "Hôm nay"
+            ))
+        } else {
+            list.append(HomeNotificationItem(
+                icon: "flame.fill",
+                tint: .orange,
+                title: "Cập nhật mục tiêu dinh dưỡng",
+                body: "Hôm nay bạn còn dư \(remCal) kcal và thiếu khoảng \(remPro)g đạm. Mở NutriCoach để nhận gợi ý bữa ăn phù hợp.",
+                timeLabel: "Vừa cập nhật"
+            ))
+        }
+
+        let waterMl = Int((waterLiters * 1000).rounded())
+        if waterMl < 2000 {
+            list.append(HomeNotificationItem(
+                icon: "drop.fill",
+                tint: .blue,
+                title: "Nhắc uống đủ nước",
+                body: "Bạn đã uống \(waterMl)/2000 ml nước hôm nay. Hãy bổ sung thêm \(2000 - waterMl) ml để đạt mục tiêu.",
+                timeLabel: "Hôm nay"
+            ))
+        }
+
+        list.append(HomeNotificationItem(
+            icon: "bell.badge.fill",
+            tint: AppColors.primary,
+            title: "Lịch nhắc bữa ăn hằng ngày",
+            body: "Nhắc tự động lúc 07:30 (Sáng), 12:00 (Trưa) và 18:30 (Tối) khi bạn bật thông báo trong Cài đặt.",
+            timeLabel: "Định kỳ"
+        ))
+
+        list.append(HomeNotificationItem(
+            icon: "sparkles",
+            tint: Color(red: 0.10, green: 0.58, blue: 0.34),
+            title: "NutriLens V2.0 đã sẵn sàng",
+            body: "Đã tích hợp FoodDetector v2 + 2×2 SAHI, Trợ lý NutriCoach AI, Widget tương tác +250ml và Apple HealthKit.",
+            timeLabel: "Mới"
+        ))
+
+        return list
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(notifications) { item in
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: item.icon)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(item.tint)
+                                .frame(width: 34, height: 34)
+                                .background(item.tint.opacity(0.12))
+                                .clipShape(Circle())
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(item.title)
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundColor(AppColors.textPrimary)
+                                    Spacer()
+                                    Text(item.timeLabel)
+                                        .font(.system(size: 11))
+                                        .foregroundColor(AppColors.textSecondary)
+                                }
+                                Text(item.body)
+                                    .font(.system(size: 13))
+                                    .foregroundColor(AppColors.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+
+                Section {
+                    Button {
+                        Task {
+                            await NotificationReminderService.syncReminderPreference(enabled: true)
+                            await MainActor.run { reminderSynced = true }
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: reminderSynced ? "checkmark.circle.fill" : "bell.and.waves.left.and.right.fill")
+                                .foregroundColor(AppColors.primary)
+                            Text(reminderSynced ? "Đã kích hoạt lịch nhắc bữa ăn hằng ngày" : "Kích hoạt lại lịch nhắc bữa ăn (iOS)")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(AppColors.primary)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Thông báo")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Đóng") { dismiss() }
+                        .foregroundColor(AppColors.primary)
+                }
+            }
         }
     }
 }
