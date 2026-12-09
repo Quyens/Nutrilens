@@ -948,7 +948,7 @@ private struct DiaryMealPhotoThumbnail: View {
     }
 
     private var bundledAssetName: String? {
-        let name = (meal.items.first?.vietnameseName ?? meal.primaryDisplayTitle).lowercased()
+        let name = (meal.items.first?.vietnameseName ?? "").lowercased()
         if name.contains("phở") || name.contains("pho") { return "pho_photo" }
         if name.contains("bánh mì") || name.contains("banh mi") { return "banh_mi_photo" }
         if name.contains("cơm tấm") || name.contains("com tam") { return "com_tam_photo" }
