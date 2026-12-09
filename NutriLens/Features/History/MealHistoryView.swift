@@ -805,32 +805,7 @@ public struct MealHistoryView: View {
 
     @ViewBuilder
     private func mealThumbnail(meal: MealRecord) -> some View {
-        #if canImport(UIKit)
-        if let path = meal.imagePath, let img = UIImage(named: path) {
-            Image(uiImage: img)
-                .resizable()
-                .scaledToFill()
-        } else if let path = meal.imagePath, let fileImg = UIImage(contentsOfFile: path) {
-            Image(uiImage: fileImg)
-                .resizable()
-                .scaledToFill()
-        } else {
-            // Fallback icon squircle
-            ZStack {
-                AppColors.primaryGreen.opacity(0.12)
-                Image(systemName: meal.mealType.systemIcon)
-                    .font(.system(size: 22))
-                    .foregroundColor(AppColors.primaryGreen)
-            }
-        }
-        #else
-        ZStack {
-            AppColors.primaryGreen.opacity(0.12)
-            Image(systemName: meal.mealType.systemIcon)
-                .font(.system(size: 22))
-                .foregroundColor(AppColors.primaryGreen)
-        }
-        #endif
+        DiaryMealPhotoThumbnail(meal: meal)
     }
 
     // MARK: - Empty States
@@ -953,5 +928,81 @@ public struct MealHistoryView: View {
         case .dinner: return "🌙"
         case .snack: return "☕️"
         }
+    }
+}
+
+// MARK: - Smart Diary Meal Photo Thumbnail (Bundled Asset + Wikimedia Fallback)
+private struct DiaryMealPhotoThumbnail: View {
+    let meal: MealRecord
+    #if canImport(UIKit)
+    @State private var remoteImage: UIImage? = nil
+    #endif
+
+    private var matchedDish: VietnameseFoodEntry? {
+        guard let firstName = meal.items.first?.vietnameseName.lowercased() else { return nil }
+        return VietnameseNutritionDatabase.allDishes.first { entry in
+            let vName = entry.vietnameseName.lowercased()
+            let eName = entry.englishName.lowercased()
+            return firstName == vName || firstName.contains(vName) || vName.contains(firstName) || firstName.contains(eName)
+        }
+    }
+
+    private var bundledAssetName: String? {
+        let name = (meal.items.first?.vietnameseName ?? meal.primaryDisplayTitle).lowercased()
+        if name.contains("phở") || name.contains("pho") { return "pho_photo" }
+        if name.contains("bánh mì") || name.contains("banh mi") { return "banh_mi_photo" }
+        if name.contains("cơm tấm") || name.contains("com tam") { return "com_tam_photo" }
+        if name.contains("bún chả") || name.contains("bún thịt nướng") || name.contains("bun cha") { return "bun_cha_photo" }
+        if name.contains("salad") || name.contains("gỏi") { return "banner_salad" }
+        return nil
+    }
+
+    var body: some View {
+        #if canImport(UIKit)
+        Group {
+            if let path = meal.imagePath, let img = UIImage(named: path) {
+                Image(uiImage: img)
+                    .resizable()
+                    .scaledToFill()
+            } else if let path = meal.imagePath, let fileImg = UIImage(contentsOfFile: path) {
+                Image(uiImage: fileImg)
+                    .resizable()
+                    .scaledToFill()
+            } else if let asset = bundledAssetName, let bundled = UIImage(named: asset) {
+                Image(uiImage: bundled)
+                    .resizable()
+                    .scaledToFill()
+            } else if let dish = matchedDish,
+                      let img = remoteImage ?? WikimediaFoodImageService.shared.cachedMemoryImage(for: dish.slug) {
+                Image(uiImage: img)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    AppColors.primaryGreen.opacity(0.12)
+                    Image(systemName: meal.mealType.systemIcon)
+                        .font(.system(size: 22))
+                        .foregroundColor(AppColors.primaryGreen)
+                }
+            }
+        }
+        .task(id: meal.id) {
+            guard meal.imagePath == nil, bundledAssetName == nil, let dish = matchedDish else { return }
+            if let cached = WikimediaFoodImageService.shared.cachedMemoryImage(for: dish.slug) {
+                remoteImage = cached
+                return
+            }
+            if let fetched = await WikimediaFoodImageService.shared.loadImage(for: dish) {
+                remoteImage = fetched
+            }
+        }
+        #else
+        ZStack {
+            AppColors.primaryGreen.opacity(0.12)
+            Image(systemName: meal.mealType.systemIcon)
+                .font(.system(size: 22))
+                .foregroundColor(AppColors.primaryGreen)
+        }
+        #endif
     }
 }
