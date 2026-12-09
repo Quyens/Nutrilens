@@ -575,12 +575,12 @@ private struct CustomFloatingTabBar: View {
         .frame(height: 54)
         .padding(.horizontal, 10)
         .background(
-            FloatingTabBarShape()
-                .fill(Color.white)
-        )
-        .overlay(
-            FloatingTabBarShape()
-                .stroke(Color(red: 0.93, green: 0.95, blue: 0.94), lineWidth: 1)
+            ZStack {
+                FloatingTabBarShape()
+                    .fill(Color.white)
+                FloatingTabBarShape()
+                    .stroke(Color(red: 0.93, green: 0.95, blue: 0.94), lineWidth: 1)
+            }
         )
         .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 6)
         .padding(.horizontal, 16)
