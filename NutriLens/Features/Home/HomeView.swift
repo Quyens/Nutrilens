@@ -2402,149 +2402,147 @@ private struct HomeNotificationCenterSheet: View {
     }
 
     var body: some View {
-        ZStack {
-            // Fresh Botanical wallpaper matching HomeView & ProfileView
-            Color(red: 0.96, green: 0.985, blue: 0.97)
-                .ignoresSafeArea()
-
-            Image("botanical_wallpaper")
-                .resizable()
-                .scaledToFill()
-                .opacity(0.55)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
-            VStack(spacing: 0) {
-                // Custom Fresh Botanical Header
-                HStack(spacing: 10) {
-                    ZStack {
-                        Circle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color(red: 0.22, green: 0.72, blue: 0.44),
-                                        Color(red: 0.10, green: 0.58, blue: 0.34)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
+        VStack(spacing: 0) {
+            // Custom Fresh Botanical Header
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.22, green: 0.72, blue: 0.44),
+                                    Color(red: 0.10, green: 0.58, blue: 0.34)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
                             )
-                            .frame(width: 34, height: 34)
-                        Image(systemName: "bell.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(.white)
-                    }
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Thông báo")
-                            .font(.system(size: 19, weight: .bold, design: .rounded))
-                            .foregroundColor(AppColors.textPrimary)
-                        Text("\(notifications.count) cập nhật dinh dưỡng hôm nay")
-                            .font(.system(size: 12))
-                            .foregroundColor(AppColors.textSecondary)
-                    }
-
-                    Spacer()
-
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundColor(Color(red: 0.12, green: 0.42, blue: 0.28))
-                            .frame(width: 34, height: 34)
-                            .background(Color.white)
-                            .clipShape(Circle())
-                            .shadow(color: Color.black.opacity(0.06), radius: 5, x: 0, y: 2)
-                    }
+                        )
+                        .frame(width: 34, height: 34)
+                    Image(systemName: "bell.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.white)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-                .padding(.bottom, 14)
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 12) {
-                        ForEach(notifications) { item in
-                            HStack(alignment: .top, spacing: 12) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(item.tint.opacity(0.14))
-                                        .frame(width: 42, height: 42)
-                                    Image(systemName: item.icon)
-                                        .font(.system(size: 17, weight: .semibold))
-                                        .foregroundColor(item.tint)
-                                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Thông báo")
+                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                        .foregroundColor(AppColors.textPrimary)
+                    Text("\(notifications.count) cập nhật dinh dưỡng hôm nay")
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColors.textSecondary)
+                }
 
-                                VStack(alignment: .leading, spacing: 5) {
-                                    HStack(alignment: .center) {
-                                        Text(item.title)
-                                            .font(.system(size: 14.5, weight: .bold))
-                                            .foregroundColor(AppColors.textPrimary)
-                                        Spacer(minLength: 6)
-                                        Text(item.timeLabel)
-                                            .font(.system(size: 10.5, weight: .semibold))
-                                            .foregroundColor(Color(red: 0.12, green: 0.45, blue: 0.28))
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 3)
-                                            .background(Color(red: 0.90, green: 0.96, blue: 0.92))
-                                            .clipShape(Capsule())
-                                    }
+                Spacer()
 
-                                    Text(item.body)
-                                        .font(.system(size: 13))
-                                        .foregroundColor(AppColors.textSecondary)
-                                        .lineSpacing(2)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                            .padding(14)
-                            .background(Color.white.opacity(0.95))
-                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1)
-                            )
-                            .shadow(color: Color(red: 0.08, green: 0.35, blue: 0.22).opacity(0.05), radius: 10, x: 0, y: 4)
-                        }
-
-                        // Primary Fresh Botanical CTA Button
-                        Button {
-                            #if canImport(UIKit)
-                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                            #endif
-                            Task {
-                                await NotificationReminderService.syncReminderPreference(enabled: true)
-                                await MainActor.run { reminderSynced = true }
-                            }
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: reminderSynced ? "checkmark.circle.fill" : "bell.badge.fill")
-                                    .font(.system(size: 15, weight: .semibold))
-                                Text(reminderSynced ? "Đã bật lịch nhắc bữa ăn hằng ngày" : "Bật lịch nhắc bữa ăn (07:30 · 12:00 · 18:30)")
-                                    .font(.system(size: 14, weight: .bold))
-                            }
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(
-                                LinearGradient(
-                                    colors: [
-                                        Color(red: 0.22, green: 0.72, blue: 0.44),
-                                        Color(red: 0.10, green: 0.58, blue: 0.34)
-                                    ],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .shadow(color: Color(red: 0.10, green: 0.58, blue: 0.34).opacity(0.28), radius: 10, x: 0, y: 5)
-                        }
-                        .padding(.top, 6)
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 28)
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(Color(red: 0.12, green: 0.42, blue: 0.28))
+                        .frame(width: 34, height: 34)
+                        .background(Color.white)
+                        .clipShape(Circle())
+                        .shadow(color: Color.black.opacity(0.06), radius: 5, x: 0, y: 2)
                 }
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            .padding(.bottom, 14)
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 12) {
+                    ForEach(notifications) { item in
+                        HStack(alignment: .top, spacing: 12) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(item.tint.opacity(0.14))
+                                    .frame(width: 42, height: 42)
+                                Image(systemName: item.icon)
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundColor(item.tint)
+                            }
+
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack(alignment: .center) {
+                                    Text(item.title)
+                                        .font(.system(size: 14.5, weight: .bold))
+                                        .foregroundColor(AppColors.textPrimary)
+                                    Spacer(minLength: 6)
+                                    Text(item.timeLabel)
+                                        .font(.system(size: 10.5, weight: .semibold))
+                                        .foregroundColor(Color(red: 0.12, green: 0.45, blue: 0.28))
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Color(red: 0.90, green: 0.96, blue: 0.92))
+                                        .clipShape(Capsule())
+                                }
+
+                                Text(item.body)
+                                    .font(.system(size: 13))
+                                    .foregroundColor(AppColors.textSecondary)
+                                    .lineSpacing(2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .padding(14)
+                        .background(Color.white.opacity(0.95))
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                .stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1)
+                        )
+                        .shadow(color: Color(red: 0.08, green: 0.35, blue: 0.22).opacity(0.05), radius: 10, x: 0, y: 4)
+                    }
+
+                    // Primary Fresh Botanical CTA Button
+                    Button {
+                        #if canImport(UIKit)
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        #endif
+                        Task {
+                            await NotificationReminderService.syncReminderPreference(enabled: true)
+                            await MainActor.run { reminderSynced = true }
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: reminderSynced ? "checkmark.circle.fill" : "bell.badge.fill")
+                                .font(.system(size: 15, weight: .semibold))
+                            Text(reminderSynced ? "Đã bật lịch nhắc bữa ăn hằng ngày" : "Bật lịch nhắc bữa ăn (07:30 · 12:00 · 18:30)")
+                                .font(.system(size: 14, weight: .bold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.22, green: 0.72, blue: 0.44),
+                                    Color(red: 0.10, green: 0.58, blue: 0.34)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .shadow(color: Color(red: 0.10, green: 0.58, blue: 0.34).opacity(0.28), radius: 10, x: 0, y: 5)
+                    }
+                    .padding(.top, 6)
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 28)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            ZStack {
+                Color(red: 0.96, green: 0.985, blue: 0.97)
+                Image("botanical_wallpaper")
+                    .resizable()
+                    .scaledToFill()
+                    .opacity(0.55)
+            }
+            .ignoresSafeArea()
         }
     }
 }
