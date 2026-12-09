@@ -100,92 +100,6 @@ public struct HomeView: View {
                             AIFoodScanBanner(onScan: onScanTapped)
                                 .padding(.top, -4)
 
-                            // 2.5 V2.0 QUICK TOOLS: NutriCoach AI + Weight/BMI + Daily Streak
-                            HStack(spacing: 10) {
-                                Button {
-                                    showingNutriCoach = true
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "sparkles")
-                                            .font(.system(size: 13, weight: .bold))
-                                        Text("NutriCoach AI")
-                                            .font(.system(size: 13, weight: .semibold))
-                                    }
-                                    .foregroundColor(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(AppColors.primary)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                }
-
-                                Button {
-                                    showingWeightTracker = true
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "flame.fill")
-                                            .font(.system(size: 13, weight: .bold))
-                                            .foregroundColor(.orange)
-                                        Text("\(max(1, WeightAndStreakService.currentStreak())) ngày · BMI")
-                                            .font(.system(size: 13, weight: .semibold))
-                                            .foregroundColor(AppColors.textPrimary)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(Color.white)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppColors.border, lineWidth: 1))
-                                }
-                            }
-                            .padding(.horizontal, 16)
-                            .sheet(isPresented: $showingNutriCoach) {
-                                NutriCoachView(
-                                    context: CoachNutritionContext(
-                                        consumedCalories: summary.consumedCalories,
-                                        targetCalories: summary.targetCalories,
-                                        consumedProteinGrams: summary.consumedProteinGrams,
-                                        targetProteinGrams: summary.targetProteinGrams,
-                                        consumedCarbGrams: summary.consumedCarbGrams,
-                                        targetCarbGrams: summary.targetCarbGrams,
-                                        consumedFatGrams: summary.consumedFatGrams,
-                                        targetFatGrams: summary.targetFatGrams,
-                                        waterMl: Int((viewModel.waterIntakeLiters * 1000.0).rounded()),
-                                        waterGoalMl: 2000,
-                                        recentDishes: viewModel.todaysMeals.flatMap { $0.items.map(\.vietnameseName) }
-                                    ),
-                                    onQuickLogParsedItems: { parsedItems in
-                                        for est in parsedItems {
-                                            let dish = FoodItem(
-                                                name: est.dishName,
-                                                vietnameseName: est.dishName,
-                                                confidence: est.confidence,
-                                                servingSizeGrams: est.portionGrams,
-                                                calories: est.calories,
-                                                proteinGrams: est.proteinGrams,
-                                                carbGrams: est.carbGrams,
-                                                fatGrams: est.fatGrams,
-                                                fiberGrams: 2.0
-                                            )
-                                            onQuickLogDish?(dish)
-                                            Task {
-                                                await HealthKitService.shared.saveMealNutrition(
-                                                    calories: est.calories,
-                                                    proteinGrams: est.proteinGrams,
-                                                    carbGrams: est.carbGrams,
-                                                    fatGrams: est.fatGrams
-                                                )
-                                            }
-                                        }
-                                        Task {
-                                            try? await Task.sleep(nanoseconds: 250_000_000)
-                                            await viewModel.loadDashboard()
-                                        }
-                                    }
-                                )
-                            }
-                            .sheet(isPresented: $showingWeightTracker) {
-                                WeightTrackerView()
-                            }
-
                             // 3. TODAY'S MEALS ("Bữa ăn hôm nay" — Food-First Experience)
                             TodaysMealsSection(
                                 meals: viewModel.todaysMeals,
@@ -238,6 +152,104 @@ public struct HomeView: View {
                     .padding(.bottom, 160) // Extra generous clearance so weekly chart never touches tab bar
                 }
                 }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                Button {
+                    #if canImport(UIKit)
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    #endif
+                    showingNutriCoach = true
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color(red: 0.22, green: 0.72, blue: 0.44),
+                                        Color(red: 0.10, green: 0.56, blue: 0.33)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .frame(width: 54, height: 54)
+                            .shadow(color: Color(red: 0.10, green: 0.56, blue: 0.33).opacity(0.35), radius: 10, x: 0, y: 5)
+                            .overlay(
+                                Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                                    .font(.system(size: 21, weight: .semibold))
+                                    .foregroundColor(.white)
+                            )
+
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.white)
+                            .padding(4)
+                            .background(Color.orange)
+                            .clipShape(Circle())
+                            .offset(x: 2, y: -2)
+                    }
+                }
+                .accessibilityLabel("Mở trợ lý NutriCoach AI")
+                .padding(.trailing, 18)
+                .padding(.bottom, 74)
+            }
+            .sheet(isPresented: $showingNutriCoach) {
+                let summary: NutritionSummary = {
+                    if case .success(let s) = viewModel.state { return s }
+                    return NutritionSummary(
+                        consumedCalories: 0,
+                        targetCalories: viewModel.userProfile.dailyCalorieTarget,
+                        consumedProteinGrams: 0,
+                        targetProteinGrams: 100,
+                        consumedCarbGrams: 0,
+                        targetCarbGrams: 250,
+                        consumedFatGrams: 0,
+                        targetFatGrams: 65
+                    )
+                }()
+                NutriCoachView(
+                    context: CoachNutritionContext(
+                        consumedCalories: summary.consumedCalories,
+                        targetCalories: summary.targetCalories,
+                        consumedProteinGrams: summary.consumedProteinGrams,
+                        targetProteinGrams: summary.targetProteinGrams,
+                        consumedCarbGrams: summary.consumedCarbGrams,
+                        targetCarbGrams: summary.targetCarbGrams,
+                        consumedFatGrams: summary.consumedFatGrams,
+                        targetFatGrams: summary.targetFatGrams,
+                        waterMl: Int((viewModel.waterIntakeLiters * 1000.0).rounded()),
+                        waterGoalMl: 2000,
+                        recentDishes: viewModel.todaysMeals.flatMap { $0.items.map(\.vietnameseName) }
+                    ),
+                    onQuickLogParsedItems: { parsedItems in
+                        for est in parsedItems {
+                            let dish = FoodItem(
+                                name: est.dishName,
+                                vietnameseName: est.dishName,
+                                confidence: est.confidence,
+                                servingSizeGrams: est.portionGrams,
+                                calories: est.calories,
+                                proteinGrams: est.proteinGrams,
+                                carbGrams: est.carbGrams,
+                                fatGrams: est.fatGrams,
+                                fiberGrams: 2.0
+                            )
+                            onQuickLogDish?(dish)
+                            Task {
+                                await HealthKitService.shared.saveMealNutrition(
+                                    calories: est.calories,
+                                    proteinGrams: est.proteinGrams,
+                                    carbGrams: est.carbGrams,
+                                    fatGrams: est.fatGrams
+                                )
+                            }
+                        }
+                        Task {
+                            try? await Task.sleep(nanoseconds: 250_000_000)
+                            await viewModel.loadDashboard()
+                        }
+                    }
+                )
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationBarHidden(true)
