@@ -100,43 +100,111 @@ public struct HomeView: View {
                             AIFoodScanBanner(onScan: onScanTapped)
                                 .padding(.top, -4)
 
-                            // 2.5 V2.0 QUICK TOOLS: NutriCoach AI + Weight/BMI + Daily Streak
-                            HStack(spacing: 10) {
+                            // 3. TODAY'S MEALS ("Bữa ăn hôm nay" — Food-First Experience)
+                            TodaysMealsSection(
+                                meals: viewModel.todaysMeals,
+                                onQuickAddSample: { dish in
+                                    if let onQuickLogDish {
+                                        onQuickLogDish(dish)
+                                    }
+                                    Task {
+                                        try? await Task.sleep(nanoseconds: 200_000_000)
+                                        await viewModel.loadDashboard()
+                                    }
+                                },
+                                onSelectMeal: { meal in
+                                    selectedMealForDetail = meal
+                                },
+                                onOpenDiary: onOpenDiary
+                            )
+
+                            // 4. VIETNAMESE FOOD DISCOVERY CAROUSEL ("Khám phá món Việt")
+                            VietnameseFoodDiscoverySection(
+                                onOpenExplorer: {
+                                    if let onOpenFoodExplorer {
+                                        onOpenFoodExplorer()
+                                    } else {
+                                        showingFoodExplorer = true
+                                    }
+                                }
+                            )
+
+                            // 5. SUPPLEMENTARY WIDGETS (Water Intake & Nutrition Tip Side-by-Side)
+                            SupplementaryWidgetsSection(
+                                summary: summary,
+                                waterLiters: viewModel.waterIntakeLiters,
+                                onWaterTapped: {
+                                    showingWaterSheet = true
+                                }
+                            )
+
+                            // 6. WEEKLY NUTRITION TRENDS ("Xu hướng dinh dưỡng")
+                            WeeklyNutritionSection(
+                                days: viewModel.weeklyDays,
+                                targetCalories: viewModel.userProfile.dailyCalorieTarget,
+                                onOpenDetail: onOpenDiary
+                            )
+
+                            // 7. V2.0 BENTO CARDS (NutriCoach AI + Weight/BMI & Streak)
+                            HStack(spacing: 12) {
                                 Button {
                                     showingNutriCoach = true
                                 } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "sparkles")
-                                            .font(.system(size: 13, weight: .bold))
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        HStack {
+                                            Image(systemName: "sparkles")
+                                                .font(.system(size: 15, weight: .semibold))
+                                                .foregroundColor(AppColors.primary)
+                                            Spacer()
+                                            Image(systemName: "chevron.right")
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .foregroundColor(AppColors.textSecondary)
+                                        }
                                         Text("NutriCoach AI")
-                                            .font(.system(size: 13, weight: .semibold))
+                                            .font(.system(size: 14, weight: .bold))
+                                            .foregroundColor(AppColors.textPrimary)
+                                        Text("Hỏi dinh dưỡng & nhập chữ")
+                                            .font(.system(size: 11))
+                                            .foregroundColor(AppColors.textSecondary)
+                                            .lineLimit(1)
                                     }
-                                    .foregroundColor(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(AppColors.primary)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .padding(14)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Color.white)
+                                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                    .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 3)
+                                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppColors.border, lineWidth: 1))
                                 }
 
                                 Button {
                                     showingWeightTracker = true
                                 } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "flame.fill")
-                                            .font(.system(size: 13, weight: .bold))
-                                            .foregroundColor(.orange)
-                                        Text("\(max(1, WeightAndStreakService.currentStreak())) ngày · BMI")
-                                            .font(.system(size: 13, weight: .semibold))
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        HStack {
+                                            Image(systemName: "flame.fill")
+                                                .font(.system(size: 15, weight: .semibold))
+                                                .foregroundColor(.orange)
+                                            Spacer()
+                                            Image(systemName: "chevron.right")
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .foregroundColor(AppColors.textSecondary)
+                                        }
+                                        Text("Cân nặng & BMI")
+                                            .font(.system(size: 14, weight: .bold))
                                             .foregroundColor(AppColors.textPrimary)
+                                        Text("Chuỗi \(max(1, WeightAndStreakService.currentStreak())) ngày duy trì")
+                                            .font(.system(size: 11))
+                                            .foregroundColor(AppColors.textSecondary)
+                                            .lineLimit(1)
                                     }
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
+                                    .padding(14)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                     .background(Color.white)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppColors.border, lineWidth: 1))
+                                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                    .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 3)
+                                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppColors.border, lineWidth: 1))
                                 }
                             }
-                            .padding(.horizontal, 16)
                             .sheet(isPresented: $showingNutriCoach) {
                                 NutriCoachView(
                                     context: CoachNutritionContext(
@@ -185,51 +253,6 @@ public struct HomeView: View {
                             .sheet(isPresented: $showingWeightTracker) {
                                 WeightTrackerView()
                             }
-
-                            // 3. TODAY'S MEALS ("Bữa ăn hôm nay" — Food-First Experience)
-                            TodaysMealsSection(
-                                meals: viewModel.todaysMeals,
-                                onQuickAddSample: { dish in
-                                    if let onQuickLogDish {
-                                        onQuickLogDish(dish)
-                                    }
-                                    Task {
-                                        try? await Task.sleep(nanoseconds: 200_000_000)
-                                        await viewModel.loadDashboard()
-                                    }
-                                },
-                                onSelectMeal: { meal in
-                                    selectedMealForDetail = meal
-                                },
-                                onOpenDiary: onOpenDiary
-                            )
-
-                            // 4. VIETNAMESE FOOD DISCOVERY CAROUSEL ("Khám phá món Việt")
-                            VietnameseFoodDiscoverySection(
-                                onOpenExplorer: {
-                                    if let onOpenFoodExplorer {
-                                        onOpenFoodExplorer()
-                                    } else {
-                                        showingFoodExplorer = true
-                                    }
-                                }
-                            )
-
-                            // 5. SUPPLEMENTARY WIDGETS (Water Intake & Nutrition Tip Side-by-Side)
-                            SupplementaryWidgetsSection(
-                                summary: summary,
-                                waterLiters: viewModel.waterIntakeLiters,
-                                onWaterTapped: {
-                                    showingWaterSheet = true
-                                }
-                            )
-
-                            // 6. WEEKLY NUTRITION TRENDS ("Xu hướng dinh dưỡng")
-                            WeeklyNutritionSection(
-                                days: viewModel.weeklyDays,
-                                targetCalories: viewModel.userProfile.dailyCalorieTarget,
-                                onOpenDetail: onOpenDiary
-                            )
                         }
                     }
                     .padding(.horizontal, AppSpacing.screenHorizontal)
