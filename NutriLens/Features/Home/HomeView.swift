@@ -153,45 +153,10 @@ public struct HomeView: View {
                 }
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                Button {
-                    #if canImport(UIKit)
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    #endif
+            .overlay {
+                DraggableNutriCoachBubble {
                     showingNutriCoach = true
-                } label: {
-                    ZStack(alignment: .topTrailing) {
-                        Circle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color(red: 0.22, green: 0.72, blue: 0.44),
-                                        Color(red: 0.10, green: 0.56, blue: 0.33)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .frame(width: 54, height: 54)
-                            .shadow(color: Color(red: 0.10, green: 0.56, blue: 0.33).opacity(0.35), radius: 10, x: 0, y: 5)
-                            .overlay(
-                                Image(systemName: "bubble.left.and.text.bubble.right.fill")
-                                    .font(.system(size: 21, weight: .semibold))
-                                    .foregroundColor(.white)
-                            )
-
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(4)
-                            .background(Color.orange)
-                            .clipShape(Circle())
-                            .offset(x: 2, y: -2)
-                    }
                 }
-                .accessibilityLabel("Mở trợ lý NutriCoach AI")
-                .padding(.trailing, 18)
-                .padding(.bottom, 74)
             }
             .sheet(isPresented: $showingNutriCoach) {
                 let summary: NutritionSummary = {
@@ -2266,5 +2231,86 @@ private struct SmartSuggestionsHomeBanner: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home_smart_suggestions_banner")
+    }
+}
+
+// MARK: - Draggable Floating NutriCoach AI Chat Bubble
+private struct DraggableNutriCoachBubble: View {
+    let onTap: () -> Void
+
+    @State private var position: CGPoint? = nil
+    @State private var isDragging: Bool = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let defaultPos = CGPoint(x: geo.size.width - 42, y: geo.size.height - 114)
+            let currentPos = position ?? defaultPos
+
+            ZStack {
+                // Outer soft emerald glow
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.16, green: 0.76, blue: 0.49),
+                                Color(red: 0.08, green: 0.54, blue: 0.36),
+                                Color(red: 0.07, green: 0.44, blue: 0.42)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 56, height: 56)
+                    .overlay(
+                        Circle()
+                            .stroke(
+                                LinearGradient(
+                                    colors: [Color.white.opacity(0.65), Color.white.opacity(0.15)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 1.5
+                            )
+                    )
+                    .shadow(color: Color(red: 0.08, green: 0.52, blue: 0.36).opacity(isDragging ? 0.50 : 0.34), radius: isDragging ? 14 : 10, x: 0, y: isDragging ? 8 : 5)
+
+                // Clean modern AI Coach icon (sparkles + AI micro badge)
+                VStack(spacing: 1) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 21, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text("AI")
+                        .font(.system(size: 8.5, weight: .heavy, design: .rounded))
+                        .foregroundColor(.white.opacity(0.95))
+                        .tracking(0.6)
+                }
+            }
+            .scaleEffect(isDragging ? 1.08 : 1.0)
+            .position(currentPos)
+            .gesture(
+                DragGesture(minimumDistance: 4)
+                    .onChanged { value in
+                        isDragging = true
+                        let clampedX = min(max(36, value.location.x), geo.size.width - 36)
+                        let clampedY = min(max(92, value.location.y), geo.size.height - 104)
+                        position = CGPoint(x: clampedX, y: clampedY)
+                    }
+                    .onEnded { value in
+                        isDragging = false
+                        let snapX: CGFloat = value.location.x < geo.size.width / 2 ? 38 : geo.size.width - 38
+                        let clampedY = min(max(92, value.location.y), geo.size.height - 104)
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
+                            position = CGPoint(x: snapX, y: clampedY)
+                        }
+                    }
+            )
+            .onTapGesture {
+                #if canImport(UIKit)
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                #endif
+                onTap()
+            }
+            .accessibilityLabel("Mở trợ lý NutriCoach AI")
+        }
     }
 }
