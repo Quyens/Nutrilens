@@ -938,9 +938,9 @@ private struct DiaryMealPhotoThumbnail: View {
     @State private var remoteImage: UIImage? = nil
     #endif
 
-    private var matchedDish: VietnameseFoodEntry? {
+    private var matchedDish: VietnameseDishProfile? {
         guard let firstName = meal.items.first?.vietnameseName.lowercased() else { return nil }
-        return VietnameseNutritionDatabase.allDishes.first { entry in
+        return VietnameseNutritionDatabase.dishes.first { entry in
             let vName = entry.vietnameseName.lowercased()
             let eName = entry.englishName.lowercased()
             return firstName == vName || firstName.contains(vName) || vName.contains(firstName) || firstName.contains(eName)
