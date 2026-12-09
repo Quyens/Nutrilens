@@ -25,6 +25,8 @@ public struct HomeView: View {
     @State private var showingFoodExplorer: Bool = false
     @State private var showingMealPlanner: Bool = false
     @State private var showingSmartSuggestions: Bool = false
+    @State private var showingNutriCoach: Bool = false
+    @State private var showingWeightTracker: Bool = false
 
     public init(
         viewModel: HomeViewModel,
@@ -97,6 +99,92 @@ public struct HomeView: View {
                             // 2. REFINED AI FOOD SCAN BANNER
                             AIFoodScanBanner(onScan: onScanTapped)
                                 .padding(.top, -4)
+
+                            // 2.5 V2.0 QUICK TOOLS: NutriCoach AI + Weight/BMI + Daily Streak
+                            HStack(spacing: 10) {
+                                Button {
+                                    showingNutriCoach = true
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "sparkles")
+                                            .font(.system(size: 13, weight: .bold))
+                                        Text("NutriCoach AI")
+                                            .font(.system(size: 13, weight: .semibold))
+                                    }
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(AppColors.primary)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                }
+
+                                Button {
+                                    showingWeightTracker = true
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "flame.fill")
+                                            .font(.system(size: 13, weight: .bold))
+                                            .foregroundColor(.orange)
+                                        Text("\(max(1, WeightAndStreakService.currentStreak())) ngày · BMI")
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundColor(AppColors.textPrimary)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(Color.white)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppColors.border, lineWidth: 1))
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .sheet(isPresented: $showingNutriCoach) {
+                                NutriCoachView(
+                                    context: CoachNutritionContext(
+                                        consumedCalories: summary.consumedCalories,
+                                        targetCalories: summary.targetCalories,
+                                        consumedProteinGrams: summary.consumedProteinGrams,
+                                        targetProteinGrams: summary.targetProteinGrams,
+                                        consumedCarbGrams: summary.consumedCarbGrams,
+                                        targetCarbGrams: summary.targetCarbGrams,
+                                        consumedFatGrams: summary.consumedFatGrams,
+                                        targetFatGrams: summary.targetFatGrams,
+                                        waterMl: Int((viewModel.waterIntakeLiters * 1000.0).rounded()),
+                                        waterGoalMl: 2000,
+                                        recentDishes: viewModel.todaysMeals.flatMap { $0.items.map(\.vietnameseName) }
+                                    ),
+                                    onQuickLogParsedItems: { parsedItems in
+                                        for est in parsedItems {
+                                            let dish = FoodItem(
+                                                name: est.dishName,
+                                                vietnameseName: est.dishName,
+                                                confidence: est.confidence,
+                                                servingSizeGrams: est.portionGrams,
+                                                calories: est.calories,
+                                                proteinGrams: est.proteinGrams,
+                                                carbGrams: est.carbGrams,
+                                                fatGrams: est.fatGrams,
+                                                fiberGrams: 2.0
+                                            )
+                                            onQuickLogDish?(dish)
+                                            Task {
+                                                await HealthKitService.shared.saveMealNutrition(
+                                                    calories: est.calories,
+                                                    proteinGrams: est.proteinGrams,
+                                                    carbGrams: est.carbGrams,
+                                                    fatGrams: est.fatGrams
+                                                )
+                                            }
+                                        }
+                                        Task {
+                                            try? await Task.sleep(nanoseconds: 250_000_000)
+                                            await viewModel.loadDashboard()
+                                        }
+                                    }
+                                )
+                            }
+                            .sheet(isPresented: $showingWeightTracker) {
+                                WeightTrackerView()
+                            }
 
                             // 3. TODAY'S MEALS ("Bữa ăn hôm nay" — Food-First Experience)
                             TodaysMealsSection(

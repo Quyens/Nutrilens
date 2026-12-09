@@ -572,7 +572,7 @@ private struct CustomFloatingTabBar: View {
                 selectedTab = .profile
             }
         }
-        .frame(height: 64)
+        .frame(height: 58)
         .padding(.horizontal, 10)
         .background(
             FloatingTabBarShape()
@@ -584,7 +584,8 @@ private struct CustomFloatingTabBar: View {
         )
         .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 6)
         .padding(.horizontal, 16)
-        .padding(.bottom, 6)
+        .padding(.bottom, 0)
+        .offset(y: 12)
     }
 }
 

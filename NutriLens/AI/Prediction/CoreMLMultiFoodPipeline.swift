@@ -365,7 +365,33 @@ public final class CoreMLMultiFoodPipeline: MultiFoodDetectionPipelineProtocol, 
             guard let crop = cgImage.cropping(to: cropRect) else { continue }
 
             let (topClass, clsConf, isOOD, altItems) = try await classifyRegion(cgImage: crop)
-            let matched = VietnameseNutritionDatabase.findBestMatch(for: topClass, confidence: Double(clsConf))
+            var matched = VietnameseNutritionDatabase.findBestMatch(for: topClass, confidence: Double(clsConf))
+            var finalClsConf = Double(clsConf)
+            var finalIsOOD = isOOD
+
+            // Hybrid Cloud OOD Fallback (V2.0): when Core ML is uncertain (< 0.70) and user enabled Cloud AI
+            #if canImport(UIKit)
+            let isRunningUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            if isOOD,
+               !isRunningUnitTests,
+               NutriLensAPIClient.shared.isCloudOODFallbackEnabled,
+               let cropJPEG = UIImage(cgImage: crop).jpegData(compressionQuality: 0.72),
+               let cloudEst = await NutriLensAPIClient.shared.recognizeOODDish(jpegData: cropJPEG, hintLabel: topClass) {
+                matched = FoodItem(
+                    name: cloudEst.dishName,
+                    vietnameseName: cloudEst.dishName,
+                    confidence: cloudEst.confidence,
+                    servingSizeGrams: cloudEst.portionGrams,
+                    calories: cloudEst.calories,
+                    proteinGrams: cloudEst.proteinGrams,
+                    carbGrams: cloudEst.carbGrams,
+                    fatGrams: cloudEst.fatGrams,
+                    fiberGrams: 2.0
+                )
+                finalClsConf = cloudEst.confidence
+                finalIsOOD = false
+            }
+            #endif
 
             // Normalized coordinates in SwiftUI space (top-left origin [0, 1])
             let normBox = BoundingBox(
@@ -379,10 +405,10 @@ public final class CoreMLMultiFoodPipeline: MultiFoodDetectionPipelineProtocol, 
                 boundingBox: BoundingBoxUtils.clampNormalizedBox(normBox),
                 primaryCandidate: matched,
                 alternativeCandidates: altItems,
-                confidence: Double(candidate.score * 0.4 + clsConf * 0.6),
+                confidence: Double(candidate.score) * 0.4 + finalClsConf * 0.6,
                 detectionConfidence: Double(candidate.score),
-                classificationConfidence: Double(clsConf),
-                isLowConfidenceWarning: isOOD
+                classificationConfidence: finalClsConf,
+                isLowConfidenceWarning: finalIsOOD
             )
             regions.append(region)
         }

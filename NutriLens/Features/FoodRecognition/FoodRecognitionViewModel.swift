@@ -253,11 +253,22 @@ public final class FoodRecognitionViewModel: ObservableObject {
         if isMultiFoodResult {
             let targetId = regionBeingEdited?.id ?? selectedRegionId
             if let targetId, let idx = detectedRegions.firstIndex(where: { $0.id == targetId }) {
-                detectedRegions[idx] = detectedRegions[idx].withPrimaryCandidate(item)
+                let previousRegion = detectedRegions[idx]
+                detectedRegions[idx] = previousRegion.withPrimaryCandidate(item)
                 selectedRegionId = detectedRegions[idx].id
                 activeFoodItem = detectedRegions[idx].primaryCandidate
                 servingSizeGrams = detectedRegions[idx].servingSizeGrams
                 scaledFoodItem = detectedRegions[idx].scaledNutrition
+
+                // Active Learning (V2.0): submit dish correction feedback to FastAPI backend
+                Task {
+                    await NutriLensAPIClient.shared.submitAIFeedback(
+                        predictedSlug: previousRegion.primaryCandidate.vietnameseName,
+                        correctedSlug: item.vietnameseName,
+                        detectorConfidence: previousRegion.detectionConfidence,
+                        classifierConfidence: previousRegion.classificationConfidence
+                    )
+                }
             }
             regionBeingEdited = nil
         } else {
