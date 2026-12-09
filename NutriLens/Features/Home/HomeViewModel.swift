@@ -115,6 +115,7 @@ public final class HomeViewModel: ObservableObject {
 
         if liters > 0 {
             Task {
+                await HealthKitService.shared.saveWaterIntake(milliliters: liters * 1000.0)
                 _ = try? await addHydrationUseCase.execute(
                     amountLiters: liters,
                     timestamp: Date(),
@@ -184,6 +185,9 @@ public final class HomeViewModel: ObservableObject {
     }
 
     private func syncWidgetSnapshot(summary: NutritionSummary) {
+        let streak = todaysMeals.isEmpty
+            ? WeightAndStreakService.currentStreak()
+            : WeightAndStreakService.markDayLogged(Date())
         let snapshot = DailyNutritionWidgetSnapshot(
             consumedCalories: Int(summary.consumedCalories.rounded()),
             calorieGoal: Int(max(1, summary.targetCalories).rounded()),
@@ -192,7 +196,8 @@ public final class HomeViewModel: ObservableObject {
             fatGrams: Int(summary.consumedFatGrams.rounded()),
             waterMl: Int((waterIntakeLiters * 1000.0).rounded()),
             waterGoalMl: 2000,
-            mealCount: todaysMeals.count
+            mealCount: todaysMeals.count,
+            streakDays: streak
         )
         WidgetSnapshotService.save(snapshot)
     }

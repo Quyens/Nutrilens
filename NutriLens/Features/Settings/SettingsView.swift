@@ -223,6 +223,99 @@ public struct SettingsView: View {
                                 }
                             }
                             .tint(AppColors.primary)
+
+                            Divider()
+
+                            Toggle(isOn: $viewModel.cloudOODFallbackEnabled) {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "cloud.bolt.fill")
+                                        .font(.system(size: 16))
+                                        .foregroundColor(AppColors.primary)
+                                        .frame(width: 24)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text("Hybrid Cloud AI (Món ngoài 30 lớp)")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundColor(AppColors.textPrimary)
+                                        Text("Gọi Backend FastAPI + Gemini Vision khi gặp món lạ")
+                                            .font(.system(size: 11))
+                                            .foregroundColor(AppColors.textSecondary)
+                                    }
+                                }
+                            }
+                            .tint(AppColors.primary)
+
+                            Divider()
+
+                            Toggle(isOn: $viewModel.healthKitSyncEnabled) {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "heart.fill")
+                                        .font(.system(size: 16))
+                                        .foregroundColor(.pink)
+                                        .frame(width: 24)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text("Đồng bộ Apple Health (HealthKit)")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundColor(AppColors.textPrimary)
+                                        Text("Đồng bộ Calo, Đạm/Carb/Béo, nước uống & cân nặng")
+                                            .font(.system(size: 11))
+                                            .foregroundColor(AppColors.textSecondary)
+                                    }
+                                }
+                            }
+                            .tint(AppColors.primary)
+                            .onChange(of: viewModel.healthKitSyncEnabled) { _, enabled in
+                                if enabled {
+                                    Task { _ = await HealthKitService.shared.requestAuthorization() }
+                                }
+                            }
+
+                            Divider()
+
+                            HStack(spacing: 10) {
+                                Button {
+                                    viewModel.showingNutriCoach = true
+                                } label: {
+                                    Label("NutriCoach AI", systemImage: "sparkles")
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundColor(.white)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .background(AppColors.primary)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                                }
+
+                                Button {
+                                    viewModel.showingWeightTracker = true
+                                } label: {
+                                    Label("Cân nặng & BMI", systemImage: "scalemass.fill")
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundColor(AppColors.primary)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .background(AppColors.primary.opacity(0.12))
+                                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                                }
+                            }
+                        }
+                        .sheet(isPresented: $viewModel.showingNutriCoach) {
+                            let snap = WidgetSnapshotService.load() ?? .placeholder
+                            NutriCoachView(
+                                context: CoachNutritionContext(
+                                    consumedCalories: Double(snap.consumedCalories),
+                                    targetCalories: Double(snap.calorieGoal),
+                                    consumedProteinGrams: Double(snap.proteinGrams),
+                                    targetProteinGrams: 100,
+                                    consumedCarbGrams: Double(snap.carbGrams),
+                                    targetCarbGrams: 250,
+                                    consumedFatGrams: Double(snap.fatGrams),
+                                    targetFatGrams: 65,
+                                    waterMl: snap.waterMl,
+                                    waterGoalMl: snap.waterGoalMl
+                                )
+                            )
+                        }
+                        .sheet(isPresented: $viewModel.showingWeightTracker) {
+                            WeightTrackerView()
                         }
                         .padding(16)
                         .background(

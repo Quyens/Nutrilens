@@ -8,6 +8,17 @@
 
 import WidgetKit
 import SwiftUI
+import AppIntents
+
+struct AddWaterWidgetIntent: AppIntent {
+    static var title: LocalizedStringResource = "Thêm 250ml nước"
+    static var description = IntentDescription("Ghi nhanh 250ml nước uống ngay trên màn hình chính.")
+
+    func perform() async throws -> some IntentResult {
+        WidgetSnapshotService.incrementWater(byMl: 250)
+        return .result()
+    }
+}
 
 struct NutriLensWidgetEntry: TimelineEntry {
     let date: Date
@@ -120,9 +131,16 @@ struct NutriLensWidgetEntryView: View {
     private var mediumView: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                Label("Hôm nay", systemImage: "leaf.fill")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(brandGreen)
+                HStack {
+                    Label("Hôm nay", systemImage: "leaf.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(brandGreen)
+                    if entry.snapshot.streakDays > 0 {
+                        Text("🔥\(entry.snapshot.streakDays)")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(.orange)
+                    }
+                }
 
                 ZStack {
                     Circle()
@@ -157,21 +175,24 @@ struct NutriLensWidgetEntryView: View {
 
                 Divider()
 
-                HStack {
+                HStack(spacing: 6) {
                     Image(systemName: "drop.fill")
                         .font(.system(size: 11))
                         .foregroundColor(waterBlue)
-                    Text("\(entry.snapshot.waterMl) / \(entry.snapshot.waterGoalMl) ml")
+                    Text("\(entry.snapshot.waterMl)ml")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(.secondary)
                     Spacer()
-                    Label("Quét món", systemImage: "camera.fill")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(brandGreen)
-                        .clipShape(Capsule())
+                    Button(intent: AddWaterWidgetIntent()) {
+                        Text("+250ml")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(waterBlue)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }

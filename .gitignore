@@ -24,3 +24,9 @@ Packages/
 
 # Release archives
 *.zip
+
+# Backend Python venv & cache
+backend/.venv/
+backend/__pycache__/
+**/__pycache__/
+.pytest_cache/

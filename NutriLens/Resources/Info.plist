@@ -45,6 +45,12 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>NutriLens đọc cân nặng và năng lượng vận động từ Apple Health để tính toán mục tiêu dinh dưỡng chính xác hơn.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>NutriLens đồng bộ Calo, Đạm/Carb/Béo, lượng nước uống và cân nặng của bạn sang ứng dụng Apple Health.</string>
+	<key>NUTRILENS_API_BASE_URL</key>
+	<string>http://127.0.0.1:8000</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

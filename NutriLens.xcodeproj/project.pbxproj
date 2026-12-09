@@ -270,6 +270,12 @@
 		B10000000000000000000003 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift */; };
 		B10000000000000000000005 /* NutriLensWidget/NutriLensWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* NutriLensWidget/NutriLensWidget.swift */; };
 		B10000000000000000000007 /* NutriLensWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* NutriLensWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C20000000000000000000011 /* NutriLens/Core/Backend/NutriLensAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000001 /* NutriLens/Core/Backend/NutriLensAPIClient.swift */; };
+		C20000000000000000000012 /* NutriLens/Core/Utilities/WeightAndStreakService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000002 /* NutriLens/Core/Utilities/WeightAndStreakService.swift */; };
+		C20000000000000000000013 /* NutriLens/Core/Utilities/HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000003 /* NutriLens/Core/Utilities/HealthKitService.swift */; };
+		C20000000000000000000014 /* NutriLens/Features/NutriCoach/NutriCoachView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000004 /* NutriLens/Features/NutriCoach/NutriCoachView.swift */; };
+		C20000000000000000000015 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000005 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift */; };
+		C20000000000000000000016 /* NutriLensTests/UnitTests/V2FeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000006 /* NutriLensTests/UnitTests/V2FeaturesTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -576,6 +582,12 @@
 		B10000000000000000000004 /* NutriLensWidget/NutriLensWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLensWidget/NutriLensWidget.swift; sourceTree = "<group>"; };
 		B10000000000000000000012 /* NutriLensWidget/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = NutriLensWidget/Info.plist; sourceTree = "<group>"; };
 		B10000000000000000000006 /* NutriLensWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NutriLensWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C20000000000000000000001 /* NutriLens/Core/Backend/NutriLensAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Core/Backend/NutriLensAPIClient.swift; sourceTree = "<group>"; };
+		C20000000000000000000002 /* NutriLens/Core/Utilities/WeightAndStreakService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Core/Utilities/WeightAndStreakService.swift; sourceTree = "<group>"; };
+		C20000000000000000000003 /* NutriLens/Core/Utilities/HealthKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Core/Utilities/HealthKitService.swift; sourceTree = "<group>"; };
+		C20000000000000000000004 /* NutriLens/Features/NutriCoach/NutriCoachView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Features/NutriCoach/NutriCoachView.swift; sourceTree = "<group>"; };
+		C20000000000000000000005 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Features/WeightTracker/WeightTrackerView.swift; sourceTree = "<group>"; };
+		C20000000000000000000006 /* NutriLensTests/UnitTests/V2FeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLensTests/UnitTests/V2FeaturesTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -896,6 +908,12 @@
 				B10000000000000000000001 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift */,
 				B10000000000000000000004 /* NutriLensWidget/NutriLensWidget.swift */,
 				B10000000000000000000012 /* NutriLensWidget/Info.plist */,
+				C20000000000000000000001 /* NutriLens/Core/Backend/NutriLensAPIClient.swift */,
+				C20000000000000000000002 /* NutriLens/Core/Utilities/WeightAndStreakService.swift */,
+				C20000000000000000000003 /* NutriLens/Core/Utilities/HealthKitService.swift */,
+				C20000000000000000000004 /* NutriLens/Features/NutriCoach/NutriCoachView.swift */,
+				C20000000000000000000005 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift */,
+				C20000000000000000000006 /* NutriLensTests/UnitTests/V2FeaturesTests.swift */,
 				8FB74865798B2750874D5A37 /* NutriLens/Resources/Assets.xcassets */,
 				A1B2C3D4E5F6000000000001 /* NutriLens/Resources/PrivacyInfo.xcprivacy */,
 				D67F83CDAB485422DD917C3A /* NutriLens/AI/Models/FoodClassifier.mlmodelc */,
@@ -1088,6 +1106,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C20000000000000000000016 /* NutriLensTests/UnitTests/V2FeaturesTests.swift in Sources */,
 				E07EA73E507247A738DC8D41 /* NutriLensTests/UnitTests/AuthenticationTests.swift in Sources */,
 				776A61D308A0E707AD667FBD /* NutriLensTests/UnitTests/BarcodeScannerTests.swift in Sources */,
 				DBC07DD3424968B0B702F9CF /* NutriLensTests/UnitTests/CustomFoodsAndRecipesTests.swift in Sources */,
@@ -1111,6 +1130,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C20000000000000000000011 /* NutriLens/Core/Backend/NutriLensAPIClient.swift in Sources */,
+				C20000000000000000000012 /* NutriLens/Core/Utilities/WeightAndStreakService.swift in Sources */,
+				C20000000000000000000013 /* NutriLens/Core/Utilities/HealthKitService.swift in Sources */,
+				C20000000000000000000014 /* NutriLens/Features/NutriCoach/NutriCoachView.swift in Sources */,
+				C20000000000000000000015 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift in Sources */,
 				B10000000000000000000002 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift in Sources */,
 				33F8B3591A7D1ACB7765B113 /* NutriLens/Core/DesignSystem/AIConfidenceIndicator.swift in Sources */,
 				1153833F87ED26362F375BD3 /* NutriLens/Core/DesignSystem/AppColors.swift in Sources */,

@@ -20,6 +20,7 @@ public struct DailyNutritionWidgetSnapshot: Codable, Equatable, Sendable {
     public let waterMl: Int
     public let waterGoalMl: Int
     public let mealCount: Int
+    public let streakDays: Int
     public let updatedAt: Date
 
     public init(
@@ -31,6 +32,7 @@ public struct DailyNutritionWidgetSnapshot: Codable, Equatable, Sendable {
         waterMl: Int,
         waterGoalMl: Int,
         mealCount: Int,
+        streakDays: Int = 0,
         updatedAt: Date = Date()
     ) {
         self.consumedCalories = consumedCalories
@@ -41,6 +43,7 @@ public struct DailyNutritionWidgetSnapshot: Codable, Equatable, Sendable {
         self.waterMl = max(0, waterMl)
         self.waterGoalMl = max(1, waterGoalMl)
         self.mealCount = max(0, mealCount)
+        self.streakDays = max(0, streakDays)
         self.updatedAt = updatedAt
     }
 
@@ -64,7 +67,8 @@ public struct DailyNutritionWidgetSnapshot: Codable, Equatable, Sendable {
         fatGrams: 44,
         waterMl: 1400,
         waterGoalMl: 2000,
-        mealCount: 3
+        mealCount: 3,
+        streakDays: 5
     )
 }
 
@@ -99,9 +103,28 @@ public enum WidgetSnapshotService {
                 waterMl: 0,
                 waterGoalMl: decoded.waterGoalMl,
                 mealCount: 0,
+                streakDays: decoded.streakDays,
                 updatedAt: Date()
             )
         }
         return decoded
+    }
+
+    /// Increments today's water intake directly from Interactive Widget AppIntent (+250ml).
+    public static func incrementWater(byMl deltaMl: Int) {
+        let base = load() ?? .placeholder
+        let updated = DailyNutritionWidgetSnapshot(
+            consumedCalories: base.consumedCalories,
+            calorieGoal: base.calorieGoal,
+            proteinGrams: base.proteinGrams,
+            carbGrams: base.carbGrams,
+            fatGrams: base.fatGrams,
+            waterMl: min(5000, base.waterMl + max(0, deltaMl)),
+            waterGoalMl: base.waterGoalMl,
+            mealCount: base.mealCount,
+            streakDays: base.streakDays,
+            updatedAt: Date()
+        )
+        save(updated)
     }
 }
