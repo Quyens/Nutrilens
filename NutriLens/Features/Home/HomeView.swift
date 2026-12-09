@@ -2247,43 +2247,28 @@ private struct DraggableNutriCoachBubble: View {
             let currentPos = position ?? defaultPos
 
             ZStack {
-                // Outer soft emerald glow
+                // Brand-matched Fresh Botanical circle (#38B770 -> #1A9457) with crisp white rim
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 58, height: 58)
+                    .shadow(color: Color(red: 0.10, green: 0.58, blue: 0.34).opacity(isDragging ? 0.36 : 0.22), radius: isDragging ? 14 : 9, x: 0, y: isDragging ? 7 : 4)
+
                 Circle()
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(red: 0.16, green: 0.76, blue: 0.49),
-                                Color(red: 0.08, green: 0.54, blue: 0.36),
-                                Color(red: 0.07, green: 0.44, blue: 0.42)
+                                Color(red: 0.22, green: 0.72, blue: 0.44), // #38B770
+                                Color(red: 0.10, green: 0.58, blue: 0.34)  // #1A9457
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
-                    .frame(width: 56, height: 56)
-                    .overlay(
-                        Circle()
-                            .stroke(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(0.65), Color.white.opacity(0.15)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1.5
-                            )
-                    )
-                    .shadow(color: Color(red: 0.08, green: 0.52, blue: 0.36).opacity(isDragging ? 0.50 : 0.34), radius: isDragging ? 14 : 10, x: 0, y: isDragging ? 8 : 5)
+                    .frame(width: 52, height: 52)
 
-                // Clean modern AI Coach icon (sparkles + AI micro badge)
-                VStack(spacing: 1) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(.white)
-                    Text("AI")
-                        .font(.system(size: 8.5, weight: .heavy, design: .rounded))
-                        .foregroundColor(.white.opacity(0.95))
-                        .tracking(0.6)
-                }
+                Image(systemName: "ellipsis.message.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundColor(.white)
             }
             .scaleEffect(isDragging ? 1.08 : 1.0)
             .position(currentPos)
