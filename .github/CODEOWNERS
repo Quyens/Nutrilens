@@ -1,0 +1,27 @@
+# NutriLens V1.0 — GitHub CODEOWNERS (Peer Review Enforcement)
+# Branch Protection trên nhánh main yêu cầu tối thiểu 01 Peer Review Approval.
+
+# Default owner (PM / Tech Lead)
+* @Quyens
+
+# Core Architecture, AI Pipeline v2 + SAHI, WidgetKit & CI/CD
+/NutriLens/App/ @Quyens
+/NutriLens/AI/ @Quyens @Thai1123
+/NutriLensWidget/ @Quyens
+/.github/ @Quyens
+
+# Backend, Supabase Migrations & Data Layer
+/supabase/ @thuan5587 @Quyens
+/NutriLens/Data/ @thuan5587 @Quyens
+/NutriLens/Core/Backend/ @thuan5587 @Quyens
+
+# Mobile UI, Design System & Support Features
+/NutriLens/Core/DesignSystem/ @Thai1123 @levantien266
+/NutriLens/Features/FoodRecognition/MultiFoodReviewSheet.swift @levantien266 @Quyens
+/NutriLens/Features/FoodRecognition/MultiFoodBoundingBoxOverlayView.swift @levantien266 @Quyens
+
+# QA, Tests, Privacy Manifest & QLDA Docs
+/NutriLensTests/ @thien2407 @Quyens
+/NutriLensUITests/ @thien2407 @Quyens
+/NutriLens/Resources/PrivacyInfo.xcprivacy @thien2407 @Quyens
+/reports/ @Quyens @thien2407

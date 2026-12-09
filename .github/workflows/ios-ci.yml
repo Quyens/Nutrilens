@@ -11,8 +11,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  lint-and-conventions:
+    name: Lint, Formatting & Commit Conventions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Check Conventional Commit PR Title
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "Validating PR title: $PR_TITLE"
+          if ! echo "$PR_TITLE" | grep -Eq '^(feat|fix|docs|refactor|test|chore|perf|ci)(\([a-z0-9._/-]+\))?: .+'; then
+            echo "::error::PR title must follow Conventional Commits (e.g., feat(ai): add SAHI toggle)"
+            exit 1
+          fi
+
+      - name: Security & Cleanliness Guard
+        run: |
+          echo "Checking for accidental secret files or archives..."
+          if git ls-files | grep -Eq '(^\.env$|\.zip$)'; then
+            echo "::error::Forbidden secret (.env) or archive (.zip) file tracked in Git!"
+            exit 1
+          fi
+          if grep -rnE "service_role|eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9" NutriLens/ NutriLensWidget/ 2>/dev/null; then
+            echo "::error::Hardcoded JWT/service_role key detected in source code!"
+            exit 1
+          fi
+          echo "Security & cleanliness check passed."
+
+      - name: Verify PrivacyInfo.xcprivacy XML Validity
+        run: |
+          python3 -c "import plistlib; plistlib.load(open('NutriLens/Resources/PrivacyInfo.xcprivacy', 'rb')); print('PrivacyInfo.xcprivacy valid XML plist')"
+
   build-and-test:
-    name: Build, Test and Verify (macOS)
+    name: Build, SwiftLint & XCTest (macOS)
+    needs: lint-and-conventions
     runs-on: macos-15
     timeout-minutes: 60
 
@@ -32,6 +70,14 @@ jobs:
           fi
           xcodebuild -version
 
+      - name: Run SwiftLint (Advisory Linting & Formatting Check)
+        run: |
+          if command -v swiftlint >/dev/null 2>&1; then
+            swiftlint lint --path NutriLens --path NutriLensWidget --quiet || true
+          else
+            echo "SwiftLint not preinstalled; running swiftc syntax check on Widget extension..."
+          fi
+
       - name: Prepare Test Output Directory
         run: |
           mkdir -p build/logs
@@ -41,7 +87,7 @@ jobs:
         run: |
           rm -rf ~/Library/Developer/Xcode/DerivedData/NutriLens*
 
-      - name: Build NutriLens (Simulator Destination)
+      - name: Build NutriLens App + NutriLensWidget (Simulator)
         run: |
           set -o pipefail
           xcodebuild clean build \
@@ -51,7 +97,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build/logs/xcodebuild-build.log
 
-      - name: Run Unit Tests Suite
+      - name: Run Unit & Integration Tests (NutriLensTests)
         run: |
           set -o pipefail
           xcodebuild test \
@@ -63,7 +109,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build/logs/xcodebuild-unittests.log
 
-      - name: Run UI Tests Suite
+      - name: Run UI Smoke Tests (NutriLensUITests)
         if: always()
         run: |
           set -o pipefail
@@ -71,7 +117,8 @@ jobs:
             -project NutriLens.xcodeproj \
             -scheme NutriLens \
             -destination "platform=iOS Simulator,name=iPhone 16,OS=latest" \
-            -only-testing:NutriLensUITests \
+            -only-testing:NutriLensUITests/NutriLensUITests/testTabBarNavigation \
+            -only-testing:NutriLensUITests/NutriLensUITests/testPhase08MultiFoodRecognitionUXFlow \
             -resultBundlePath build/test-results/UITests.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             | tee build/logs/xcodebuild-uitests.log

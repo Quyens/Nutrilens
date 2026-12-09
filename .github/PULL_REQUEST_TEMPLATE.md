@@ -1,9 +1,9 @@
 ## 1. Thông Tin Định Danh & Công Việc (Identification & Traceability)
 - **Liên kết Issue:** Resolves #<Issue_Number>
-- **Mã gói WBS:** `<WBS_Code>` (Ví dụ: `WBS 1.3.7 - Barcode Scanner & Packaged Food`)
+- **Mã gói WBS:** `<WBS_Code>` (Ví dụ: `WBS 10.1 - FoodDetector v2 & SAHI` hoặc `WBS 10.4 - NutriLensWidget`)
 - **Nhánh đích:** `main` | **Nhánh nguồn:** `<feature_branch>`
-- **Người thực hiện (Author):** @<github_username>
-- **Người thẩm định chỉ định (Assigned Reviewer):** @<github_username>
+- **Người thực hiện (Author):** @Quyens / @Thai1123 / @thuan5587 / @levantien266 / @thien2407
+- **Người thẩm định chỉ định (Assigned Reviewer):** @<github_username> (tối thiểu 01 thành viên khác duyệt)
 
 ---
 
@@ -40,12 +40,12 @@
 
 ## 5. Bảng Kiểm Tra Duyệt Code (Reviewer Checklist)
 *Người thẩm định độc lập kiểm tra và tích chọn trước khi phê duyệt:*
-- [ ] Tuân thủ kiến trúc Clean Architecture + MVVM theo quy định dự án (`GEMINI.md`).
+- [ ] Tuân thủ kiến trúc Clean Architecture + MVVM theo quy định dự án (`CONTRIBUTING.md`).
 - [ ] Tầng Domain hoàn toàn độc lập, không phụ thuộc vào SwiftUI, SwiftData hoặc Core ML.
-- [ ] Không có API keys, mật khẩu, credentials hoặc dữ liệu nhạy cảm hardcode trong mã nguồn.
+- [ ] Không có API keys, mật khẩu, credentials, `.env` hoặc tệp `.zip` trong PR.
 - [ ] Không sử dụng force unwrap (`!`) hoặc `try?` nuốt lỗi nguy hiểm không có logging.
-- [ ] Giao diện tuân thủ chuẩn Apple Human Interface Guidelines và Design System Fresh Botanical.
-- [ ] Đã chạy kiểm thử tự động trên máy local hoặc CI pipeline báo xanh (Green).
+- [ ] Giao diện tuân thủ chuẩn Apple Human Interface Guidelines, Design System Fresh Botanical và đồng nhất tiếng Việt.
+- [ ] Cả `NutriLens` + `NutriLensWidget` biên dịch xanh và GitHub Actions CI (`lint-and-conventions` + `build-and-test`) báo xanh (Green).
 
 ---
 
