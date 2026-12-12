@@ -18,6 +18,7 @@ struct NutriLensApp: App {
     private let isTestEnvironment: Bool
 
     init() {
+        NotificationReminderService.configureForegroundDelegate()
         // Detect if running under XCTest (unless live E2E explicitly requested)
         let env = ProcessInfo.processInfo.environment
         let isRunningTests = env["XCTestConfigurationFilePath"] != nil

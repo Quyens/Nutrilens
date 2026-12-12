@@ -77,10 +77,23 @@ public final class HomeViewModel: ObservableObject {
             self.computeWeeklyNutrition(allMeals: allMeals, targetCalories: profile.dailyCalorieTarget)
             self.state = .success(summary)
             self.syncWidgetSnapshot(summary: summary)
+            self.evaluateNutritionAlerts(summary: summary)
         } catch let err as AppError {
             self.state = .failure(err)
+            AppNotificationStore.shared.post(
+                category: .syncIssue,
+                title: "Sự cố tải dữ liệu dinh dưỡng",
+                body: err.localizedDescription,
+                dedupeKey: "dashboard_error"
+            )
         } catch {
             self.state = .failure(.unknown(error.localizedDescription))
+            AppNotificationStore.shared.post(
+                category: .syncIssue,
+                title: "Sự cố đồng bộ dữ liệu",
+                body: error.localizedDescription,
+                dedupeKey: "dashboard_error"
+            )
         }
     }
 
@@ -112,6 +125,14 @@ public final class HomeViewModel: ObservableObject {
         if case .success(let summary) = state {
             syncWidgetSnapshot(summary: summary)
         }
+        if self.waterIntakeLiters >= 2.0 {
+            AppNotificationStore.shared.post(
+                category: .hydration,
+                title: "Đạt mục tiêu uống nước hôm nay!",
+                body: String(format: "Bạn đã uống %.1fL nước — duy trì rất tốt!", self.waterIntakeLiters),
+                dedupeKey: "hydration_goal_reached"
+            )
+        }
 
         if liters > 0 {
             Task {
@@ -131,6 +152,14 @@ public final class HomeViewModel: ObservableObject {
         UserDefaults.standard.set(self.waterIntakeLiters, forKey: todayWaterKey)
         if case .success(let summary) = state {
             syncWidgetSnapshot(summary: summary)
+        }
+        if self.waterIntakeLiters >= 2.0 {
+            AppNotificationStore.shared.post(
+                category: .hydration,
+                title: "Đạt mục tiêu uống nước hôm nay!",
+                body: String(format: "Bạn đã uống %.1fL nước — duy trì rất tốt!", self.waterIntakeLiters),
+                dedupeKey: "hydration_goal_reached"
+            )
         }
     }
 
@@ -200,5 +229,24 @@ public final class HomeViewModel: ObservableObject {
             streakDays: streak
         )
         WidgetSnapshotService.save(snapshot)
+    }
+
+    private func evaluateNutritionAlerts(summary: NutritionSummary) {
+        if summary.targetCalories > 0, summary.consumedCalories > summary.targetCalories {
+            let excess = Int((summary.consumedCalories - summary.targetCalories).rounded())
+            AppNotificationStore.shared.post(
+                category: .calorieAlert,
+                title: "Vượt mục tiêu Calo hôm nay (+\(excess) kcal)",
+                body: "Bạn đã nạp \(Int(summary.consumedCalories))/\(Int(summary.targetCalories)) kcal. Hãy chọn bữa nhẹ hoặc hỏi NutriCoach AI để cân bằng lại.",
+                dedupeKey: "calorie_overrun"
+            )
+        } else if summary.targetCalories > 0, summary.consumedCalories >= summary.targetCalories * 0.90 {
+            AppNotificationStore.shared.post(
+                category: .achievement,
+                title: "Sắp hoàn thành mục tiêu Calo!",
+                body: "Bạn đã đạt \(Int((summary.consumedCalories / summary.targetCalories) * 100))% mục tiêu năng lượng trong ngày.",
+                dedupeKey: "calorie_90pct"
+            )
+        }
     }
 }

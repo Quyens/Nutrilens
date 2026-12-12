@@ -160,6 +160,14 @@ public final class FoodRecognitionViewModel: ObservableObject {
                         self.alternativeCandidates = firstRegion.alternativeCandidates.map { DetectedFoodCandidate(item: $0) }
                     }
 
+                    if multiResult.regions.contains(where: { $0.isLowConfidenceWarning }) {
+                        AppNotificationStore.shared.post(
+                            category: .aiWarning,
+                            title: "AI phát hiện món độ tự tin thấp",
+                            body: "Có món ăn ngoài 30 món quen thuộc hoặc ánh sáng yếu. Bạn có thể chạm vào món để chọn lại hoặc bật Hybrid Cloud AI trong Cài đặt."
+                        )
+                    }
+
                     currentStep = .analyzing(stage: "Hoàn tất nhận diện \(multiResult.regions.count) món ăn...")
                     try await Task.sleep(nanoseconds: 100_000_000)
                     self.currentStep = .recognitionResult
@@ -175,6 +183,11 @@ public final class FoodRecognitionViewModel: ObservableObject {
             self.recognitionResult = result
 
             guard let primary = result.primaryFood else {
+                AppNotificationStore.shared.post(
+                    category: .aiWarning,
+                    title: "Không nhận diện được món ăn",
+                    body: "Ảnh vừa quét nằm ngoài phạm vi nhận diện. Hãy chụp gần và đủ sáng hơn hoặc thêm món thủ công."
+                )
                 throw AppError.outOfDistribution
             }
 
@@ -194,40 +207,24 @@ public final class FoodRecognitionViewModel: ObservableObject {
         }
     }
 
-    /// Select one of the quick Vietnamese sample dishes (great for simulator testing)
+    /// Runs REAL Core ML inference (FoodDetector v2 + SAHI + FoodClassifier) on the dish's real bundled photo.
     public func selectSampleDish(_ item: FoodItem, sampleImage: UIImage? = nil) async {
         #if canImport(UIKit)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        let lower = item.vietnameseName.lowercased()
+        let assetName: String = {
+            if lower.contains("phở") || lower.contains("pho") { return "pho_photo" }
+            if lower.contains("cơm tấm") || lower.contains("com tam") { return "com_tam_photo" }
+            if lower.contains("bánh mì") || lower.contains("banh mi") { return "banh_mi_photo" }
+            if lower.contains("bún chả") || lower.contains("bún thịt nướng") { return "bun_cha_photo" }
+            return "banner_salad"
+        }()
+        let realImage = sampleImage ?? UIImage(named: assetName) ?? UIImage(named: "pho_photo")
+        if let realImage, let jpegData = realImage.jpegData(compressionQuality: 0.90) {
+            await analyzeImage(data: jpegData, uiImage: realImage)
+            return
+        }
         #endif
-
-        let payload = Data("sample_\(item.vietnameseName)".utf8)
-        self.capturedImageData = payload
-        self.capturedImage = sampleImage ?? UIImage(named: "banner_salad")
-
-        currentStep = .analyzing(stage: "Mô phỏng quét món: \(item.vietnameseName)...")
-        try? await Task.sleep(nanoseconds: 200_000_000)
-
-        self.activeFoodItem = item
-        self.servingSizeGrams = item.servingSizeGrams
-        self.scaledFoodItem = item.scaled(to: item.servingSizeGrams)
-
-        let others = VietnameseNutritionDatabase.dishes
-            .filter { $0.vietnameseName != item.vietnameseName }
-            .prefix(2)
-            .map { DetectedFoodCandidate(item: $0.toFoodItem(confidence: 0.28)) }
-
-        self.alternativeCandidates = Array(others)
-        self.recognitionResult = RecognitionResult(
-            candidates: [DetectedFoodCandidate(item: item)] + others,
-            isOutOfDistribution: false,
-            inferenceDurationSeconds: 0.045,
-            modelVersion: "Sample Preset",
-            inferenceEngineName: "Simulator Sample Mode"
-        )
-
-        self.isMultiFoodResult = false
-        self.detectedRegions = []
-        self.currentStep = .recognitionResult
     }
 
     /// Switch active dish to one of the alternative candidates

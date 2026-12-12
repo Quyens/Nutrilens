@@ -28,7 +28,7 @@ public struct HomeView: View {
     @State private var showingNutriCoach: Bool = false
     @State private var showingWeightTracker: Bool = false
     @State private var showingNotifications: Bool = false
-    @State private var hasUnreadNotifications: Bool = true
+    @ObservedObject private var notificationStore = AppNotificationStore.shared
 
     public init(
         viewModel: HomeViewModel,
@@ -72,10 +72,10 @@ public struct HomeView: View {
                                 showingFoodExplorer = true
                             }
                         },
-                        hasUnreadNotifications: hasUnreadNotifications,
+                        hasUnreadNotifications: notificationStore.unreadCount > 0,
                         onOpenNotifications: {
                             showingNotifications = true
-                            hasUnreadNotifications = false
+                            notificationStore.markAllRead()
                         }
                     )
                     .padding(.horizontal, AppSpacing.screenHorizontal)
@@ -2343,62 +2343,22 @@ private struct HomeNotificationItem: Identifiable {
 
 private struct HomeNotificationCenterSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var store = AppNotificationStore.shared
     let summary: NutritionSummary
     let waterLiters: Double
     let mealCount: Int
     @State private var reminderSynced: Bool = false
+    @State private var testSent: Bool = false
 
-    private var notifications: [HomeNotificationItem] {
-        var list: [HomeNotificationItem] = []
-        let remCal = max(0, Int((summary.targetCalories - summary.consumedCalories).rounded()))
-        let remPro = max(0, Int((summary.targetProteinGrams - summary.consumedProteinGrams).rounded()))
-
-        if remCal == 0 {
-            list.append(HomeNotificationItem(
-                icon: "checkmark.seal.fill",
-                tint: AppColors.primary,
-                title: "Hoàn thành mục tiêu Calo hôm nay",
-                body: "Bạn đã nạp \(Int(summary.consumedCalories))/\(Int(summary.targetCalories)) kcal qua \(mealCount) bữa ăn.",
-                timeLabel: "Hôm nay"
-            ))
-        } else {
-            list.append(HomeNotificationItem(
-                icon: "flame.fill",
-                tint: .orange,
-                title: "Cập nhật mục tiêu dinh dưỡng",
-                body: "Hôm nay bạn còn dư \(remCal) kcal và thiếu khoảng \(remPro)g đạm. Mở NutriCoach để nhận gợi ý bữa ăn phù hợp.",
-                timeLabel: "Vừa cập nhật"
-            ))
+    private func tint(for category: AppNotificationCategory) -> Color {
+        switch category {
+        case .calorieAlert: return .orange
+        case .hydration: return .blue
+        case .aiWarning: return .purple
+        case .syncIssue: return .red
+        case .reminder: return Color(red: 0.10, green: 0.58, blue: 0.34)
+        case .achievement: return Color(red: 0.16, green: 0.65, blue: 0.38)
         }
-
-        let waterMl = Int((waterLiters * 1000).rounded())
-        if waterMl < 2000 {
-            list.append(HomeNotificationItem(
-                icon: "drop.fill",
-                tint: .blue,
-                title: "Nhắc uống đủ nước",
-                body: "Bạn đã uống \(waterMl)/2000 ml nước hôm nay. Hãy bổ sung thêm \(2000 - waterMl) ml để đạt mục tiêu.",
-                timeLabel: "Hôm nay"
-            ))
-        }
-
-        list.append(HomeNotificationItem(
-            icon: "bell.badge.fill",
-            tint: AppColors.primary,
-            title: "Lịch nhắc bữa ăn hằng ngày",
-            body: "Nhắc tự động lúc 07:30 (Sáng), 12:00 (Trưa) và 18:30 (Tối) khi bạn bật thông báo trong Cài đặt.",
-            timeLabel: "Định kỳ"
-        ))
-
-        list.append(HomeNotificationItem(
-            icon: "sparkles",
-            tint: Color(red: 0.10, green: 0.58, blue: 0.34),
-            title: "NutriLens V2.0 đã sẵn sàng",
-            body: "Đã tích hợp FoodDetector v2 + 2×2 SAHI, Trợ lý NutriCoach AI, Widget tương tác +250ml và Apple HealthKit.",
-            timeLabel: "Mới"
-        ))
-
-        return list
     }
 
     var body: some View {
@@ -2427,12 +2387,26 @@ private struct HomeNotificationCenterSheet: View {
                     Text("Thông báo")
                         .font(.system(size: 19, weight: .bold, design: .rounded))
                         .foregroundColor(AppColors.textPrimary)
-                    Text("\(notifications.count) cập nhật dinh dưỡng hôm nay")
+                    Text(store.items.isEmpty ? "Chưa có cảnh báo phát sinh" : "\(store.items.count) thông báo hệ thống & dinh dưỡng")
                         .font(.system(size: 12))
                         .foregroundColor(AppColors.textSecondary)
                 }
 
                 Spacer()
+
+                if !store.items.isEmpty {
+                    Button {
+                        store.clearAll()
+                    } label: {
+                        Text("Xóa hết")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(.red.opacity(0.85))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Color.white.opacity(0.9))
+                            .clipShape(Capsule())
+                    }
+                }
 
                 Button {
                     dismiss()
@@ -2452,82 +2426,163 @@ private struct HomeNotificationCenterSheet: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 12) {
-                    ForEach(notifications) { item in
-                        HStack(alignment: .top, spacing: 12) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(item.tint.opacity(0.14))
-                                    .frame(width: 42, height: 42)
-                                Image(systemName: item.icon)
-                                    .font(.system(size: 17, weight: .semibold))
-                                    .foregroundColor(item.tint)
-                            }
+                    // Live Daily Status Card (always real data)
+                    let remCal = max(0, Int((summary.targetCalories - summary.consumedCalories).rounded()))
+                    let waterMl = Int((waterLiters * 1000).rounded())
+                    HStack(alignment: .top, spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Color(red: 0.10, green: 0.58, blue: 0.34).opacity(0.14))
+                                .frame(width: 42, height: 42)
+                            Image(systemName: "chart.line.uptrend.xyaxis")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundColor(Color(red: 0.10, green: 0.58, blue: 0.34))
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Trạng thái hôm nay (\(mealCount) bữa)")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(AppColors.textPrimary)
+                            Text("Đã nạp \(Int(summary.consumedCalories))/\(Int(summary.targetCalories)) kcal (còn \(remCal) kcal) · Nước: \(waterMl)/2000 ml.")
+                                .font(.system(size: 12.5))
+                                .foregroundColor(AppColors.textSecondary)
+                        }
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.white.opacity(0.95))
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1))
 
-                            VStack(alignment: .leading, spacing: 5) {
-                                HStack(alignment: .center) {
-                                    Text(item.title)
-                                        .font(.system(size: 14.5, weight: .bold))
-                                        .foregroundColor(AppColors.textPrimary)
-                                    Spacer(minLength: 6)
-                                    Text(item.timeLabel)
-                                        .font(.system(size: 10.5, weight: .semibold))
-                                        .foregroundColor(Color(red: 0.12, green: 0.45, blue: 0.28))
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(Color(red: 0.90, green: 0.96, blue: 0.92))
-                                        .clipShape(Capsule())
+                    if store.items.isEmpty {
+                        VStack(spacing: 8) {
+                            Image(systemName: "bell.slash")
+                                .font(.system(size: 28))
+                                .foregroundColor(AppColors.textSecondary.opacity(0.6))
+                            Text("Mọi chỉ số đều ổn định")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(AppColors.textPrimary)
+                            Text("Khi vượt mục tiêu Calo, đạt mốc 2.0L nước, AI gặp món lạ hoặc có lỗi đồng bộ, thông báo sẽ tự động gửi về đây.")
+                                .font(.system(size: 12.5))
+                                .foregroundColor(AppColors.textSecondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .padding(22)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.white.opacity(0.9))
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1))
+                    } else {
+                        ForEach(store.items) { item in
+                            let itemTint = tint(for: item.category)
+                            HStack(alignment: .top, spacing: 12) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(itemTint.opacity(0.14))
+                                        .frame(width: 42, height: 42)
+                                    Image(systemName: item.category.systemIcon)
+                                        .font(.system(size: 17, weight: .semibold))
+                                        .foregroundColor(itemTint)
                                 }
 
-                                Text(item.body)
-                                    .font(.system(size: 13))
-                                    .foregroundColor(AppColors.textSecondary)
-                                    .lineSpacing(2)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                VStack(alignment: .leading, spacing: 5) {
+                                    HStack(alignment: .center) {
+                                        Text(item.title)
+                                            .font(.system(size: 14, weight: .bold))
+                                            .foregroundColor(AppColors.textPrimary)
+                                        Spacer(minLength: 6)
+                                        Text(item.timestamp.formatted(date: .omitted, time: .shortened))
+                                            .font(.system(size: 10.5, weight: .semibold))
+                                            .foregroundColor(Color(red: 0.12, green: 0.45, blue: 0.28))
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 3)
+                                            .background(Color(red: 0.90, green: 0.96, blue: 0.92))
+                                            .clipShape(Capsule())
+                                    }
+
+                                    Text(item.body)
+                                        .font(.system(size: 12.5))
+                                        .foregroundColor(AppColors.textSecondary)
+                                        .lineSpacing(2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+
+                                Button {
+                                    store.delete(id: item.id)
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundColor(AppColors.textSecondary)
+                                        .padding(6)
+                                }
                             }
+                            .padding(14)
+                            .background(Color.white.opacity(0.95))
+                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                    .stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1)
+                            )
+                            .shadow(color: Color(red: 0.08, green: 0.35, blue: 0.22).opacity(0.05), radius: 10, x: 0, y: 4)
                         }
-                        .padding(14)
-                        .background(Color.white.opacity(0.95))
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1)
-                        )
-                        .shadow(color: Color(red: 0.08, green: 0.35, blue: 0.22).opacity(0.05), radius: 10, x: 0, y: 4)
                     }
 
-                    // Primary Fresh Botanical CTA Button
-                    Button {
-                        #if canImport(UIKit)
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                        #endif
-                        Task {
-                            await NotificationReminderService.syncReminderPreference(enabled: true)
-                            await MainActor.run { reminderSynced = true }
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: reminderSynced ? "checkmark.circle.fill" : "bell.badge.fill")
-                                .font(.system(size: 15, weight: .semibold))
-                            Text(reminderSynced ? "Đã bật lịch nhắc bữa ăn hằng ngày" : "Bật lịch nhắc bữa ăn (07:30 · 12:00 · 18:30)")
-                                .font(.system(size: 14, weight: .bold))
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.22, green: 0.72, blue: 0.44),
-                                    Color(red: 0.10, green: 0.58, blue: 0.34)
-                                ],
-                                startPoint: .leading,
-                                endPoint: .trailing
+                    // Action Buttons: Real Push Test + Daily Schedule
+                    VStack(spacing: 10) {
+                        Button {
+                            #if canImport(UIKit)
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            #endif
+                            store.post(
+                                category: .reminder,
+                                title: "Thông báo thử nghiệm từ NutriLens",
+                                body: "Hệ thống cảnh báo dinh dưỡng & AI đã hoạt động bình thường trên thiết bị của bạn.",
+                                sendSystemPush: true
                             )
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .shadow(color: Color(red: 0.10, green: 0.58, blue: 0.34).opacity(0.28), radius: 10, x: 0, y: 5)
+                            testSent = true
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: testSent ? "checkmark.circle.fill" : "paperplane.fill")
+                                    .font(.system(size: 14, weight: .semibold))
+                                Text(testSent ? "Đã gửi thông báo đẩy iOS!" : "Gửi thử thông báo đẩy iOS ngay")
+                                    .font(.system(size: 14, weight: .bold))
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(
+                                LinearGradient(
+                                    colors: [
+                                        Color(red: 0.22, green: 0.72, blue: 0.44),
+                                        Color(red: 0.10, green: 0.58, blue: 0.34)
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .shadow(color: Color(red: 0.10, green: 0.58, blue: 0.34).opacity(0.25), radius: 8, x: 0, y: 4)
+                        }
+
+                        Button {
+                            Task {
+                                await NotificationReminderService.syncReminderPreference(enabled: true)
+                                await MainActor.run { reminderSynced = true }
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: reminderSynced ? "checkmark.circle.fill" : "bell.badge.fill")
+                                Text(reminderSynced ? "Đã đặt lịch nhắc 07:30 · 11:30 · 15:00 · 18:30" : "Bật lịch nhắc bữa ăn & uống nước hằng ngày")
+                            }
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Color(red: 0.10, green: 0.58, blue: 0.34))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Color.white.opacity(0.95))
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color(red: 0.82, green: 0.91, blue: 0.85), lineWidth: 1))
+                        }
                     }
-                    .padding(.top, 6)
+                    .padding(.top, 4)
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 28)
