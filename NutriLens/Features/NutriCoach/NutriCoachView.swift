@@ -201,10 +201,11 @@ public struct NutriCoachView: View {
                                         .foregroundColor(msg.isUser ? .white : AppColors.textPrimary)
 
                                     if !msg.isUser, let source = msg.source {
+                                        let isCloudAI = source == "openrouter_ai" || source == "gemini_live" || source == "gemini_coach"
                                         HStack(spacing: 4) {
-                                            Image(systemName: source == "gemini_live" || source == "gemini_coach" ? "sparkles" : "leaf.fill")
+                                            Image(systemName: isCloudAI ? "sparkles" : "leaf.fill")
                                                 .font(.system(size: 9.5))
-                                            Text(source == "gemini_live" || source == "gemini_coach" ? "Gemini AI" : "NutriCoach On-Device")
+                                            Text(isCloudAI ? "NutriCoach AI · Live" : "NutriCoach On-Device")
                                                 .font(.system(size: 10, weight: .semibold))
                                         }
                                         .foregroundColor(Color(red: 0.14, green: 0.54, blue: 0.34).opacity(0.85))

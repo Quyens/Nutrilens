@@ -6,6 +6,8 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     api_port: int = 8000
+    openrouter_api_key: str = ""
+    openrouter_model: str = "openrouter/free"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.0-flash"
     supabase_url: str = ""

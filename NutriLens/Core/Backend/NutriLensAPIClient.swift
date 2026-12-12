@@ -282,11 +282,11 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         history: [(isUser: Bool, text: String)] = [],
         bearerToken: String? = nil
     ) async -> CoachChatReply {
-        // Tier 1: Dedicated FastAPI Backend (recommended: GEMINI_API_KEY lives privately in backend/.env)
+        // Tier 1: Dedicated FastAPI Backend (recommended: OPENROUTER_API_KEY / GEMINI_API_KEY lives privately in backend/.env)
         do {
             let payload = CoachRequestBody(message: message, context: context)
             var req = try makeRequest(path: "/api/v1/coach/chat", body: JSONEncoder().encode(payload), bearerToken: bearerToken)
-            req.timeoutInterval = 3.5
+            req.timeoutInterval = 15.0
             let (data, response) = try await session.data(for: req)
             if let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) {
                 return try JSONDecoder().decode(CoachChatReply.self, from: data)
