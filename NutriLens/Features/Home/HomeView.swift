@@ -2301,10 +2301,16 @@ private struct DraggableNutriCoachBubble: View {
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundColor(.white)
             }
+            .contentShape(Circle())
             .scaleEffect(isDragging ? 1.08 : 1.0)
-            .position(currentPos)
-            .gesture(
-                DragGesture(minimumDistance: 4)
+            .onTapGesture {
+                #if canImport(UIKit)
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                #endif
+                onTap()
+            }
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 10, coordinateSpace: .named("nutriCoachDragSpace"))
                     .onChanged { value in
                         isDragging = true
                         let clampedX = min(max(36, value.location.x), geo.size.width - 36)
@@ -2320,14 +2326,10 @@ private struct DraggableNutriCoachBubble: View {
                         }
                     }
             )
-            .onTapGesture {
-                #if canImport(UIKit)
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                #endif
-                onTap()
-            }
-            .accessibilityLabel("Mở trợ lý NutriCoach AI")
+            .position(currentPos)
+            .accessibilityLabel("Mở trợ lý NutriCoach")
         }
+        .coordinateSpace(name: "nutriCoachDragSpace")
     }
 }
 

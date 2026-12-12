@@ -39,6 +39,16 @@ final class V2FeaturesTests: XCTestCase {
         XCTAssertEqual(reply.remainingCalories, 800)
         XCTAssertEqual(reply.remainingProteinGrams, 60)
         XCTAssertFalse(reply.suggestedDishes.isEmpty)
+
+        let capReply = NutriLensAPIClient.offlineCoachReply(message: "Gợi ý bữa tối dưới 500 kcal", context: ctx)
+        let dishReply = NutriLensAPIClient.offlineCoachReply(message: "Phở bò bao nhiêu calo?", context: ctx)
+        let proteinReply = NutriLensAPIClient.offlineCoachReply(message: "Đánh giá lượng đạm hôm nay", context: ctx)
+
+        XCTAssertNotEqual(capReply.reply, dishReply.reply)
+        XCTAssertNotEqual(dishReply.reply, proteinReply.reply)
+        XCTAssertTrue(capReply.reply.contains("500 kcal"))
+        XCTAssertTrue(dishReply.reply.contains("480 kcal"))
+        XCTAssertTrue(proteinReply.reply.contains("đạm"))
     }
 
     func testWeightBMIAndBMRTDEECalculation() {

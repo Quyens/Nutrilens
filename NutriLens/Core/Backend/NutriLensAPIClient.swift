@@ -110,11 +110,33 @@ public final class NutriLensAPIClient: @unchecked Sendable {
     public static let shared = NutriLensAPIClient()
     public static let baseURLStorageKey = "nutrilens.backend.base_url"
     public static let cloudOODFallbackKey = "nutrilens.ai.cloud_ood_fallback_enabled"
+    public static let geminiAPIKeyStorageKey = "nutrilens.ai.gemini_api_key"
 
     private let session: URLSession
 
     public init(session: URLSession = .shared) {
         self.session = session
+    }
+
+    public var geminiAPIKey: String {
+        get {
+            if let stored = UserDefaults.standard.string(forKey: Self.geminiAPIKeyStorageKey),
+               !stored.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return stored.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            if let plistKey = Bundle.main.object(forInfoDictionaryKey: "GEMINI_API_KEY") as? String,
+               !plistKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return plistKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            return ""
+        }
+        set {
+            UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.geminiAPIKeyStorageKey)
+        }
+    }
+
+    public var hasLiveGeminiKey: Bool {
+        !geminiAPIKey.isEmpty
     }
 
     public var baseURLString: String {
@@ -254,57 +276,387 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         return 1.0
     }
 
-    // MARK: - 3. AI NutriCoach (Online with Offline Macro-Gap Fallback)
+    // MARK: - 3. AI NutriCoach (Direct Gemini Live -> FastAPI Backend -> Intent-Aware On-Device Coach)
 
     private struct CoachRequestBody: Encodable {
         let message: String
         let context: CoachNutritionContext
     }
 
-    public func askCoach(message: String, context: CoachNutritionContext, bearerToken: String? = nil) async -> CoachChatReply {
+    public func askCoach(
+        message: String,
+        context: CoachNutritionContext,
+        history: [(isUser: Bool, text: String)] = [],
+        bearerToken: String? = nil
+    ) async -> CoachChatReply {
+        // Tier 1: Direct Gemini Live API if user configured GEMINI_API_KEY
+        if hasLiveGeminiKey, let liveReply = await askGeminiDirect(message: message, context: context, history: history) {
+            return liveReply
+        }
+
+        // Tier 2: Dedicated FastAPI Backend (fast 3.5s timeout so UI never stalls offline)
         do {
             let payload = CoachRequestBody(message: message, context: context)
-            let req = try makeRequest(path: "/api/v1/coach/chat", body: JSONEncoder().encode(payload), bearerToken: bearerToken)
+            var req = try makeRequest(path: "/api/v1/coach/chat", body: JSONEncoder().encode(payload), bearerToken: bearerToken)
+            req.timeoutInterval = 3.5
             let (data, response) = try await session.data(for: req)
             if let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) {
                 return try JSONDecoder().decode(CoachChatReply.self, from: data)
             }
         } catch {
-            // Fall through to offline NutriCoach engine
+            // Fall through to intent-aware on-device NutriCoach engine
         }
-        return Self.offlineCoachReply(context: context)
+
+        // Tier 3: Intent-Aware On-Device Vietnamese Nutrition Coach
+        return Self.offlineCoachReply(message: message, context: context)
+    }
+
+    private func askGeminiDirect(
+        message: String,
+        context: CoachNutritionContext,
+        history: [(isUser: Bool, text: String)]
+    ) async -> CoachChatReply? {
+        let apiKey = geminiAPIKey
+        guard !apiKey.isEmpty,
+              let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=\(apiKey)") else {
+            return nil
+        }
+
+        let remCal = max(0, Int((context.targetCalories - context.consumedCalories).rounded()))
+        let remPro = max(0, Int((context.targetProteinGrams - context.consumedProteinGrams).rounded()))
+        let recentText = context.recentDishes.isEmpty ? "Chưa có" : context.recentDishes.joined(separator: ", ")
+
+        let systemInstruction = """
+        Bạn là NutriCoach AI — trợ lý dinh dưỡng tiếng Việt thông minh, thân thiện và thực tế trong ứng dụng NutriLens.
+        Hồ sơ dinh dưỡng hôm nay của người dùng:
+        - Năng lượng: \(Int(context.consumedCalories))/\(Int(context.targetCalories)) kcal (còn \(remCal) kcal)
+        - Đạm (Protein): \(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g (còn \(remPro)g)
+        - Tinh bột (Carb): \(Int(context.consumedCarbGrams))/\(Int(context.targetCarbGrams))g
+        - Chất béo (Fat): \(Int(context.consumedFatGrams))/\(Int(context.targetFatGrams))g
+        - Nước uống: \(context.waterMl)/\(context.waterGoalMl) ml
+        - Các món đã ăn hôm nay: \(recentText)
+        Hãy trả lời TRỰC TIẾP đúng câu hỏi của người dùng bằng tiếng Việt tự nhiên, ngắn gọn (3-5 câu), có số liệu cụ thể và gợi ý món Việt phù hợp nếu cần. Không dùng markdown phức tạp (không dùng ** hay ###).
+        """
+
+        var contents: [[String: Any]] = []
+        for turn in history.suffix(6) {
+            contents.append([
+                "role": turn.isUser ? "user" : "model",
+                "parts": [["text": turn.text]]
+            ])
+        }
+        contents.append([
+            "role": "user",
+            "parts": [["text": message]]
+        ])
+
+        let bodyDict: [String: Any] = [
+            "system_instruction": ["parts": [["text": systemInstruction]]],
+            "contents": contents,
+            "generationConfig": [
+                "temperature": 0.65,
+                "maxOutputTokens": 450
+            ]
+        ]
+
+        guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyDict) else { return nil }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 15
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = bodyData
+
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                  let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let candidates = json["candidates"] as? [[String: Any]],
+                  let content = candidates.first?["content"] as? [String: Any],
+                  let parts = content["parts"] as? [[String: Any]],
+                  let text = parts.first?["text"] as? String else {
+                return nil
+            }
+            let cleaned = text.replacingOccurrences(of: "**", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !cleaned.isEmpty else { return nil }
+            let suggestions = Self.smartDishSuggestions(for: message.lowercased(), remCal: remCal, remPro: remPro)
+            return CoachChatReply(
+                reply: cleaned,
+                suggestedDishes: suggestions,
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "gemini_live"
+            )
+        } catch {
+            return nil
+        }
     }
 
     public static func offlineCoachReply(context: CoachNutritionContext) -> CoachChatReply {
+        offlineCoachReply(message: "", context: context)
+    }
+
+    public static func offlineCoachReply(message: String, context: CoachNutritionContext) -> CoachChatReply {
+        let q = message.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let remCal = max(0, Int((context.targetCalories - context.consumedCalories).rounded()))
+        let overCal = max(0, Int((context.consumedCalories - context.targetCalories).rounded()))
         let remPro = max(0, Int((context.targetProteinGrams - context.consumedProteinGrams).rounded()))
+        let remCarb = max(0, Int((context.targetCarbGrams - context.consumedCarbGrams).rounded()))
+        let remFat = max(0, Int((context.targetFatGrams - context.consumedFatGrams).rounded()))
         let remWater = max(0, context.waterGoalMl - context.waterMl)
 
-        var lines: [String] = [
-            "Hôm nay bạn đã nạp \(Int(context.consumedCalories))/\(Int(context.targetCalories)) kcal (còn \(remCal) kcal) và \(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g đạm."
-        ]
-        let suggestions: [String]
-        if remCal <= 300 {
-            lines.append("Năng lượng hôm nay gần đạt ngưỡng mục tiêu — nên chọn món nhẹ, ít dầu mỡ.")
-            suggestions = ["Gỏi Cuốn Tôm Thịt (190 kcal)", "Salad Ức Gà (260 kcal)"]
-        } else if remPro >= 25 {
-            lines.append("Bạn đang thiếu khoảng \(remPro)g đạm — nên bổ sung nhóm đạm nạc vào bữa kế tiếp.")
-            suggestions = ["Ức Gà Áp Chảo (240 kcal · 42g đạm)", "Phở Bò Tái (430 kcal · 26g đạm)", "Bún Bò Huế (510 kcal · 29g đạm)"]
-        } else {
-            lines.append("Tỷ lệ dinh dưỡng hiện tại khá cân bằng, tiếp tục duy trì rau xanh và uống đủ nước.")
-            suggestions = ["Bánh Mì Thịt Nguội (390 kcal)", "Cháo Lòng Nóng (340 kcal)"]
-        }
-        if remWater >= 400 {
-            lines.append("Gợi ý uống thêm khoảng \(remWater) ml nước nữa nhé.")
+        // 0. Welcome message when empty
+        if q.isEmpty {
+            var lines: [String] = [
+                "Chào bạn! Hôm nay bạn đã nạp \(Int(context.consumedCalories))/\(Int(context.targetCalories)) kcal và \(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g đạm."
+            ]
+            if overCal > 0 {
+                lines.append("Bạn đang vượt mục tiêu \(overCal) kcal — ưu tiên rau xanh, món luộc và uống thêm nước nhé.")
+            } else if remPro >= 25 {
+                lines.append("Bạn còn dư \(remCal) kcal nhưng đang thiếu khoảng \(remPro)g đạm. Hỏi tôi bất kỳ món ăn hoặc gợi ý bữa kế tiếp nào nhé!")
+            } else {
+                lines.append("Tỷ lệ dinh dưỡng hôm nay rất cân bằng (còn \(remCal) kcal). Bạn muốn tôi gợi ý bữa ăn hay tra cứu calo món nào?")
+            }
+            return CoachChatReply(
+                reply: lines.joined(separator: " "),
+                suggestedDishes: smartDishSuggestions(for: "", remCal: remCal, remPro: remPro),
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "on_device_coach"
+            )
         }
 
+        // 1. Check if user is asking about a specific calorie cap (e.g. "dưới 500 kcal", "< 400 calo")
+        if let cap = extractCalorieCap(from: q) {
+            let matching = VietnameseNutritionDatabase.dishes
+                .filter { Int($0.caloriesPerServing) <= cap }
+                .sorted { $0.proteinPerServing > $1.proteinPerServing }
+            let top = Array(matching.prefix(3))
+            let suggestions = top.map { "\($0.vietnameseName) (\(Int($0.caloriesPerServing)) kcal · \(Int($0.proteinPerServing))g đạm)" }
+            let reply: String
+            if top.isEmpty {
+                reply = "Trong danh mục món Việt tiêu chuẩn chưa có món chính nào dưới \(cap) kcal. Bạn có thể chọn 1/2 phần Gỏi Cuốn Tôm Thịt (~120 kcal) hoặc rau luộc kèm trứng luộc."
+            } else {
+                let mealLabel = q.contains("tối") ? "bữa tối" : (q.contains("sáng") ? "bữa sáng" : (q.contains("trưa") ? "bữa trưa" : "bữa ăn"))
+                let budgetNote = cap <= remCal
+                    ? "Mức \(cap) kcal rất vừa vặn với ngân sách còn lại hôm nay (\(remCal) kcal)."
+                    : "Lưu ý bạn chỉ còn \(remCal) kcal cho hôm nay, nên chọn món nhỏ hơn ngưỡng \(remCal) kcal nếu muốn giữ đúng mục tiêu."
+                reply = "Dưới đây là 3 gợi ý \(mealLabel) chuẩn Việt dưới \(cap) kcal giàu đạm nhất từ dữ liệu Viện Dinh Dưỡng Quốc Gia. \(budgetNote)"
+            }
+            return CoachChatReply(
+                reply: reply,
+                suggestedDishes: suggestions,
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "on_device_coach"
+            )
+        }
+
+        // 2. Check if user mentions a specific Vietnamese dish from the 30+ dish database
+        if let dish = findMentionedDish(in: q) {
+            let cal = Int(dish.caloriesPerServing)
+            let fitsText = cal <= remCal
+                ? "Món này hoàn toàn vừa với ngân sách còn lại hôm nay (\(remCal) kcal — ăn xong vẫn còn dư \(remCal - cal) kcal)."
+                : "Nếu ăn đủ 1 phần (\(Int(dish.standardServingGrams))g) bạn sẽ vượt mục tiêu khoảng \(cal - remCal) kcal — gợi ý ăn 2/3 phần hoặc bớt tinh bột."
+            let reply = "\(dish.vietnameseName) (\(Int(dish.standardServingGrams))g) cung cấp \(cal) kcal: Đạm \(Int(dish.proteinPerServing))g, Carb \(Int(dish.carbPerServing))g, Béo \(Int(dish.fatPerServing))g, Xơ \(Int(dish.fiberPerServing))g. \(fitsText)"
+            let lighterAlternatives = VietnameseNutritionDatabase.dishes
+                .filter { $0.id != dish.id && $0.caloriesPerServing <= max(Double(remCal), 350) }
+                .prefix(2)
+                .map { "\($0.vietnameseName) (\(Int($0.caloriesPerServing)) kcal)" }
+            return CoachChatReply(
+                reply: reply,
+                suggestedDishes: ["\(dish.vietnameseName) (\(cal) kcal · \(Int(dish.proteinPerServing))g đạm)"] + lighterAlternatives,
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "on_device_coach"
+            )
+        }
+
+        // 3. Protein evaluation
+        if q.contains("đạm") || q.contains("protein") {
+            let pct = context.targetProteinGrams > 0 ? Int((context.consumedProteinGrams / context.targetProteinGrams) * 100) : 0
+            let status: String
+            if pct >= 95 {
+                status = "Tuyệt vời! Bạn đã đạt \(pct)% mục tiêu đạm hôm nay (\(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g). Chỉ cần duy trì rau xanh và uống đủ nước."
+            } else if pct >= 60 {
+                status = "Bạn đã nạp \(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g đạm (\(pct)%), còn thiếu khoảng \(remPro)g. Một khẩu phần thịt nạc, cá hoặc ức gà sẽ giúp bạn chạm mốc đẹp."
+            } else {
+                status = "Lượng đạm hôm nay đang hơi thấp: mới đạt \(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g (\(pct)%, thiếu \(remPro)g). Ưu tiên bổ sung đạm nạc ngay ở bữa tiếp theo để giữ cơ và no lâu."
+            }
+            let highProtein = VietnameseNutritionDatabase.dishes
+                .sorted { $0.proteinPerServing > $1.proteinPerServing }
+                .prefix(3)
+                .map { "\($0.vietnameseName) (\(Int($0.proteinPerServing))g đạm · \(Int($0.caloriesPerServing)) kcal)" }
+            return CoachChatReply(
+                reply: status,
+                suggestedDishes: highProtein,
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "on_device_coach"
+            )
+        }
+
+        // 4. Water / Hydration
+        if q.contains("nước") || q.contains("uống") || q.contains("khát") {
+            let glassesLeft = Int(ceil(Double(remWater) / 250.0))
+            let reply = remWater <= 0
+                ? "Xuất sắc! Bạn đã uống đủ \(context.waterMl)/\(context.waterGoalMl) ml nước hôm nay. Cơ thể đang được cấp nước tối ưu."
+                : "Hôm nay bạn đã uống \(context.waterMl)/\(context.waterGoalMl) ml nước, còn thiếu \(remWater) ml (khoảng \(glassesLeft) ly 250ml). Hãy uống rải đều mỗi 1–2 giờ để hỗ trợ trao đổi chất."
+            return CoachChatReply(
+                reply: reply,
+                suggestedDishes: [],
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "on_device_coach"
+            )
+        }
+
+        // 5. Missing nutrients / Today's full macro gap analysis
+        if q.contains("thiếu") || q.contains("chất gì") || q.contains("tổng kết") || q.contains("đánh giá") {
+            var gaps: [String] = []
+            if remPro >= 15 { gaps.append("thiếu \(remPro)g Đạm") }
+            if remCarb >= 30 { gaps.append("còn \(remCarb)g Carb") }
+            if remFat >= 12 { gaps.append("còn \(remFat)g Béo") }
+            if remWater >= 400 { gaps.append("thiếu \(remWater) ml nước") }
+
+            let gapSummary = gaps.isEmpty
+                ? "Các nhóm chất chính hôm nay đã khá đầy đủ!"
+                : "Hiện tại bạn đang \(gaps.joined(separator: ", "))."
+            let recentNote = context.recentDishes.isEmpty
+                ? ""
+                : " Các món đã ghi nhận hôm nay: \(context.recentDishes.prefix(3).joined(separator: ", "))."
+            let calNote = overCal > 0
+                ? "Tổng năng lượng đã vượt \(overCal) kcal so với mục tiêu \(Int(context.targetCalories)) kcal."
+                : "Ngân sách năng lượng còn lại là \(remCal) kcal."
+            return CoachChatReply(
+                reply: "\(gapSummary) \(calNote)\(recentNote)",
+                suggestedDishes: smartDishSuggestions(for: q, remCal: remCal, remPro: remPro),
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "on_device_coach"
+            )
+        }
+
+        // 6. Weight loss / Muscle gain / Diet goal
+        if q.contains("giảm cân") || q.contains("eat clean") || q.contains("ít béo") || q.contains("giảm mỡ") {
+            let reply = "Để giảm cân bền vững, hãy giữ tổng calo dưới \(max(1200, Int(context.targetCalories) - 200)) kcal và đảm bảo đủ \(Int(context.targetProteinGrams))g đạm mỗi ngày. Hôm nay bạn còn \(remCal) kcal — ưu tiên món hấp, cuốn hoặc nước trong ít dầu mỡ dưới đây."
+            let leanDishes = VietnameseNutritionDatabase.dishes
+                .filter { $0.caloriesPerServing <= 380 && $0.fatPerServing <= 12 }
+                .prefix(3)
+                .map { "\($0.vietnameseName) (\(Int($0.caloriesPerServing)) kcal · Béo \(Int($0.fatPerServing))g)" }
+            return CoachChatReply(
+                reply: reply,
+                suggestedDishes: Array(leanDishes),
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "on_device_coach"
+            )
+        }
+
+        if q.contains("tăng cơ") || q.contains("tăng cân") || q.contains("tập gym") {
+            let reply = "Với mục tiêu tăng cơ, bạn nên nạp đủ \(Int(context.targetProteinGrams))g đạm/ngày (hiện đã có \(Int(context.consumedProteinGrams))g, còn thiếu \(remPro)g) kết hợp tinh bột phức sau tập. Dưới đây là các món Việt giàu năng lượng & đạm nhất."
+            let bulkDishes = VietnameseNutritionDatabase.dishes
+                .sorted { ($0.proteinPerServing * 10 + $0.caloriesPerServing) > ($1.proteinPerServing * 10 + $1.caloriesPerServing) }
+                .prefix(3)
+                .map { "\($0.vietnameseName) (\(Int($0.caloriesPerServing)) kcal · \(Int($0.proteinPerServing))g đạm)" }
+            return CoachChatReply(
+                reply: reply,
+                suggestedDishes: Array(bulkDishes),
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "on_device_coach"
+            )
+        }
+
+        // 7. Meal-time suggestions (sáng / trưa / tối / phụ / gợi ý)
+        if q.contains("sáng") || q.contains("trưa") || q.contains("tối") || q.contains("gợi ý") || q.contains("ăn gì") || q.contains("thực đơn") {
+            let targetCap = q.contains("tối") ? min(max(remCal, 250), 500) : max(remCal, 350)
+            let mealName = q.contains("sáng") ? "bữa sáng" : (q.contains("trưa") ? "bữa trưa" : (q.contains("tối") ? "bữa tối" : "bữa kế tiếp"))
+            let picked = VietnameseNutritionDatabase.dishes
+                .filter { Int($0.caloriesPerServing) <= targetCap }
+                .sorted { abs($0.proteinPerServing - Double(remPro)) < abs($1.proteinPerServing - Double(remPro)) }
+                .prefix(3)
+            let suggestions = picked.map { "\($0.vietnameseName) (\(Int($0.caloriesPerServing)) kcal · \(Int($0.proteinPerServing))g đạm)" }
+            let reply = "Với \(remCal) kcal và \(remPro)g đạm còn lại hôm nay, tôi gợi ý thực đơn \(mealName) nhẹ bụng mà vẫn đủ chất bên dưới (bạn có thể bấm trực tiếp vào món để xem chi tiết)."
+            return CoachChatReply(
+                reply: reply,
+                suggestedDishes: suggestions.isEmpty ? smartDishSuggestions(for: q, remCal: remCal, remPro: remPro) : Array(suggestions),
+                remainingCalories: remCal,
+                remainingProteinGrams: remPro,
+                source: "on_device_coach"
+            )
+        }
+
+        // 8. Natural-language meal parsing inside chat (e.g. "vừa ăn 1 tô phở")
+        let parsed = parseMealTextOffline(message)
+        if !parsed.isEmpty {
+            let totalCal = Int(parsed.reduce(0) { $0 + $1.calories })
+            let totalPro = Int(parsed.reduce(0) { $0 + $1.proteinGrams })
+            let names = parsed.map { "\($0.dishName) (\(Int($0.calories)) kcal)" }.joined(separator: ", ")
+            let reply = "Tôi đã phân tích bữa ăn bạn vừa nêu: \(names) — tổng cộng khoảng \(totalCal) kcal và \(totalPro)g đạm. Bạn có thể chuyển sang tab \"Nhập bằng chữ\" phía trên để lưu nhanh vào Nhật ký chỉ với 1 chạm!"
+            return CoachChatReply(
+                reply: reply,
+                suggestedDishes: parsed.map { "\($0.dishName) (\(Int($0.calories)) kcal · \(Int($0.proteinGrams))g đạm)" },
+                remainingCalories: max(0, remCal - totalCal),
+                remainingProteinGrams: max(0, remPro - totalPro),
+                source: "on_device_coach"
+            )
+        }
+
+        // 9. Smart contextual fallback
+        let reply = "Về câu hỏi \"\(message)\": hôm nay bạn đã nạp \(Int(context.consumedCalories))/\(Int(context.targetCalories)) kcal (còn \(remCal) kcal), Đạm \(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g, Nước \(context.waterMl)/\(context.waterGoalMl) ml. Bạn có thể hỏi cụ thể tên món (vd: \"Phở bò bao nhiêu calo?\"), mức calo (\"Bữa tối dưới 450 kcal\"), hoặc nhập Gemini API Key ở nút cài đặt góc trên để bật trò chuyện AI mở rộng!"
         return CoachChatReply(
-            reply: lines.joined(separator: " "),
-            suggestedDishes: suggestions,
+            reply: reply,
+            suggestedDishes: smartDishSuggestions(for: q, remCal: remCal, remPro: remPro),
             remainingCalories: remCal,
             remainingProteinGrams: remPro,
-            source: "offline_nutricoach"
+            source: "on_device_coach"
         )
+    }
+
+    private static func extractCalorieCap(from query: String) -> Int? {
+        guard query.contains("kcal") || query.contains("calo") || query.contains("dưới") || query.contains("<") else {
+            return nil
+        }
+        let pattern = #"(\d{2,4})"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: query, range: NSRange(query.startIndex..., in: query)),
+              let range = Range(match.range(at: 1), in: query),
+              let value = Int(query[range]),
+              (100...2500).contains(value) else {
+            return nil
+        }
+        return value
+    }
+
+    private static func findMentionedDish(in query: String) -> VietnameseDishProfile? {
+        let normalizedQuery = query.folding(options: .diacriticInsensitive, locale: .current).lowercased()
+        // Prioritize longer keyword matches so "bún bò huế" beats "bò"
+        var bestMatch: (dish: VietnameseDishProfile, score: Int)? = nil
+        for dish in VietnameseNutritionDatabase.dishes {
+            let vnNorm = dish.vietnameseName.folding(options: .diacriticInsensitive, locale: .current).lowercased()
+            if normalizedQuery.contains(vnNorm) {
+                return dish
+            }
+            for kw in dish.keywords where kw.count >= 3 {
+                let kwNorm = kw.folding(options: .diacriticInsensitive, locale: .current).lowercased()
+                if normalizedQuery.contains(kwNorm) {
+                    if bestMatch == nil || kwNorm.count > bestMatch!.score {
+                        bestMatch = (dish, kwNorm.count)
+                    }
+                }
+            }
+        }
+        return bestMatch?.dish
+    }
+
+    private static func smartDishSuggestions(for query: String, remCal: Int, remPro: Int) -> [String] {
+        if remCal <= 300 {
+            return ["Gỏi Cuốn Tôm Thịt (240 kcal · 14g đạm)", "Bánh Bèo Chén (220 kcal · 8g đạm)"]
+        }
+        if remPro >= 25 {
+            return ["Phở Bò Tái Nạm (480 kcal · 32g đạm)", "Bún Bò Huế (580 kcal · 36g đạm)", "Gỏi Cuốn Tôm Thịt (240 kcal · 14g đạm)"]
+        }
+        return ["Bánh Mì Thịt Nguội (420 kcal · 18g đạm)", "Gỏi Cuốn Tôm Thịt (240 kcal · 14g đạm)"]
     }
 
     // MARK: - 4. Active Learning Feedback
