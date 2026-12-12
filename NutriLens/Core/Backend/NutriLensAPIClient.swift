@@ -336,4 +336,18 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         guard let req = try? makeRequest(path: "/api/v1/feedback", body: JSONEncoder().encode(payload), bearerToken: bearerToken) else { return }
         _ = try? await session.data(for: req)
     }
+
+    // MARK: - 5. Weight Log Sync (/api/v1/weights -> Supabase weight_logs)
+
+    private struct WeightLogRequestBody: Encodable {
+        let weight_kg: Double
+        let height_cm: Double
+        let note: String?
+    }
+
+    public func syncWeightLog(weightKg: Double, heightCm: Double, note: String? = nil, bearerToken: String? = nil) async {
+        let payload = WeightLogRequestBody(weight_kg: weightKg, height_cm: heightCm, note: note)
+        guard let req = try? makeRequest(path: "/api/v1/weights", body: JSONEncoder().encode(payload), bearerToken: bearerToken) else { return }
+        _ = try? await session.data(for: req)
+    }
 }

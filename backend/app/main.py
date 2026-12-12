@@ -169,7 +169,7 @@ async def submit_ai_feedback(
     dependencies=[Depends(check_rate_limit)],
     tags=["Weight & Body Metrics"],
 )
-def log_weight(
+async def log_weight(
     payload: WeightLogCreate,
     user_id: str = Depends(get_optional_user_id),
 ):
@@ -178,6 +178,7 @@ def log_weight(
     bmr, tdee = compute_bmr_tdee(
         payload.weight_kg, height, age=payload.age, sex=payload.sex, activity_factor=payload.activity_factor
     )
+    recorded_at = payload.recorded_at or datetime.now(timezone.utc)
     item = WeightLogItem(
         id=str(uuid.uuid4()),
         user_id=user_id,
@@ -188,9 +189,35 @@ def log_weight(
         bmr_kcal=bmr,
         tdee_kcal=tdee,
         note=payload.note,
-        recorded_at=payload.recorded_at or datetime.now(timezone.utc),
+        recorded_at=recorded_at,
     )
     _WEIGHT_STORE.setdefault(user_id, []).append(item)
+
+    # Mirror to Supabase weight_logs table when configured and user is authenticated
+    if settings.supabase_url and settings.supabase_service_role_key and user_id != "guest":
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                await client.post(
+                    f"{settings.supabase_url.rstrip('/')}/rest/v1/weight_logs",
+                    headers={
+                        "apikey": settings.supabase_service_role_key,
+                        "Authorization": f"Bearer {settings.supabase_service_role_key}",
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal",
+                    },
+                    json={
+                        "id": item.id,
+                        "user_id": user_id,
+                        "weight_kg": item.weight_kg,
+                        "height_cm": item.height_cm,
+                        "bmi": item.bmi,
+                        "note": item.note,
+                        "recorded_at": recorded_at.isoformat(),
+                    },
+                )
+        except Exception:
+            pass
+
     return item
 
 
