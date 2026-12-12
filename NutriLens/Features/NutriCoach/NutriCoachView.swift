@@ -35,9 +35,6 @@ public struct NutriCoachView: View {
     @State private var parsedItems: [CloudNutritionEstimate] = []
     @State private var hasAttemptedParse: Bool = false
     @State private var selectedTab: Int = 0
-    @State private var showingAPIKeySheet: Bool = false
-    @State private var apiKeyDraft: String = NutriLensAPIClient.shared.geminiAPIKey
-    @State private var isGeminiLiveEnabled: Bool = NutriLensAPIClient.shared.hasLiveGeminiKey
 
     private let quickPrompts = [
         "Hôm nay tôi còn thiếu chất gì?",
@@ -90,29 +87,15 @@ public struct NutriCoachView: View {
 
                     HStack(spacing: 5) {
                         Circle()
-                            .fill(isGeminiLiveEnabled ? Color(red: 0.16, green: 0.68, blue: 0.38) : Color(red: 0.18, green: 0.56, blue: 0.48))
+                            .fill(Color(red: 0.16, green: 0.68, blue: 0.38))
                             .frame(width: 6, height: 6)
-                        Text(isGeminiLiveEnabled ? "Gemini AI Live · Đang kết nối" : "Trợ lý Dinh dưỡng Thông minh")
+                        Text("Trợ lý dinh dưỡng & tách món thông minh")
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundColor(AppColors.textSecondary)
                     }
                 }
 
                 Spacer()
-
-                Button {
-                    apiKeyDraft = NutriLensAPIClient.shared.geminiAPIKey
-                    showingAPIKeySheet = true
-                } label: {
-                    Image(systemName: isGeminiLiveEnabled ? "key.fill" : "slider.horizontal.3")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(Color(red: 0.12, green: 0.45, blue: 0.28))
-                        .frame(width: 34, height: 34)
-                        .background(Color.white)
-                        .clipShape(Circle())
-                        .shadow(color: Color.black.opacity(0.06), radius: 5, x: 0, y: 2)
-                }
-                .accessibilityLabel("Cấu hình Gemini API Key")
 
                 Button {
                     dismiss()
@@ -159,12 +142,7 @@ public struct NutriCoachView: View {
             }
             .ignoresSafeArea()
         }
-        .sheet(isPresented: $showingAPIKeySheet) {
-            geminiKeyConfigSheet
-                .presentationDetents([.medium])
-        }
         .task {
-            isGeminiLiveEnabled = NutriLensAPIClient.shared.hasLiveGeminiKey
             if messages.isEmpty {
                 let welcome = NutriLensAPIClient.offlineCoachReply(message: "", context: context)
                 messages = [
@@ -516,80 +494,6 @@ public struct NutriCoachView: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 10)
         }
-    }
-
-    private var geminiKeyConfigSheet: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Kết nối Gemini AI Live")
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundColor(AppColors.textPrimary)
-                Spacer()
-                Button("Đóng") {
-                    showingAPIKeySheet = false
-                }
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(Color(red: 0.10, green: 0.58, blue: 0.34))
-            }
-
-            Text("Dán khóa API từ Google AI Studio (aistudio.google.com) để NutriCoach trò chuyện trực tiếp bằng mô hình Gemini 2.5 Flash. Khi để trống, ứng dụng tự động dùng Trợ lý Dinh dưỡng On-Device thông minh (miễn phí, hoạt động cả khi offline).")
-                .font(.system(size: 13))
-                .foregroundColor(AppColors.textSecondary)
-                .lineSpacing(2.5)
-
-            SecureField("AIzaSy...", text: $apiKeyDraft)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .font(.system(size: 14, design: .monospaced))
-                .padding(12)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color(red: 0.84, green: 0.92, blue: 0.87), lineWidth: 1)
-                )
-
-            HStack(spacing: 10) {
-                Button {
-                    NutriLensAPIClient.shared.geminiAPIKey = apiKeyDraft
-                    isGeminiLiveEnabled = NutriLensAPIClient.shared.hasLiveGeminiKey
-                    showingAPIKeySheet = false
-                } label: {
-                    Text("Lưu & Kích hoạt")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 13)
-                        .background(brandGradient)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-
-                if isGeminiLiveEnabled {
-                    Button {
-                        apiKeyDraft = ""
-                        NutriLensAPIClient.shared.geminiAPIKey = ""
-                        isGeminiLiveEnabled = false
-                        showingAPIKeySheet = false
-                    } label: {
-                        Text("Xóa Key")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(.red)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 13)
-                            .background(Color.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(Color.red.opacity(0.25), lineWidth: 1)
-                            )
-                    }
-                }
-            }
-
-            Spacer()
-        }
-        .padding(20)
-        .background(Color(red: 0.96, green: 0.985, blue: 0.97).ignoresSafeArea())
     }
 
     private func submitInput() {

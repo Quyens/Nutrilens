@@ -110,7 +110,6 @@ public final class NutriLensAPIClient: @unchecked Sendable {
     public static let shared = NutriLensAPIClient()
     public static let baseURLStorageKey = "nutrilens.backend.base_url"
     public static let cloudOODFallbackKey = "nutrilens.ai.cloud_ood_fallback_enabled"
-    public static let geminiAPIKeyStorageKey = "nutrilens.ai.gemini_api_key"
 
     private let session: URLSession
 
@@ -118,25 +117,19 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         self.session = session
     }
 
-    public var geminiAPIKey: String {
-        get {
-            if let stored = UserDefaults.standard.string(forKey: Self.geminiAPIKeyStorageKey),
-               !stored.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return stored.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-            if let plistKey = Bundle.main.object(forInfoDictionaryKey: "GEMINI_API_KEY") as? String,
-               !plistKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return plistKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-            return ""
+    /// Private developer-side Gemini key (read only from Xcode Scheme env or Info.plist, never exposed in UI).
+    /// Recommended production path: keep GEMINI_API_KEY exclusively in `backend/.env` on the FastAPI server.
+    private var privateGeminiAPIKey: String {
+        if let envKey = ProcessInfo.processInfo.environment["GEMINI_API_KEY"],
+           !envKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return envKey.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        set {
-            UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.geminiAPIKeyStorageKey)
+        if let plistKey = Bundle.main.object(forInfoDictionaryKey: "GEMINI_API_KEY") as? String,
+           !plistKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           !plistKey.hasPrefix("$(") {
+            return plistKey.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-    }
-
-    public var hasLiveGeminiKey: Bool {
-        !geminiAPIKey.isEmpty
+        return ""
     }
 
     public var baseURLString: String {
@@ -289,12 +282,7 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         history: [(isUser: Bool, text: String)] = [],
         bearerToken: String? = nil
     ) async -> CoachChatReply {
-        // Tier 1: Direct Gemini Live API if user configured GEMINI_API_KEY
-        if hasLiveGeminiKey, let liveReply = await askGeminiDirect(message: message, context: context, history: history) {
-            return liveReply
-        }
-
-        // Tier 2: Dedicated FastAPI Backend (fast 3.5s timeout so UI never stalls offline)
+        // Tier 1: Dedicated FastAPI Backend (recommended: GEMINI_API_KEY lives privately in backend/.env)
         do {
             let payload = CoachRequestBody(message: message, context: context)
             var req = try makeRequest(path: "/api/v1/coach/chat", body: JSONEncoder().encode(payload), bearerToken: bearerToken)
@@ -304,7 +292,13 @@ public final class NutriLensAPIClient: @unchecked Sendable {
                 return try JSONDecoder().decode(CoachChatReply.self, from: data)
             }
         } catch {
-            // Fall through to intent-aware on-device NutriCoach engine
+            // Fall through to private env key or on-device coach
+        }
+
+        // Tier 2: Direct Gemini API via private developer env/Info.plist (if configured locally)
+        if !privateGeminiAPIKey.isEmpty,
+           let liveReply = await askGeminiDirect(message: message, context: context, history: history) {
+            return liveReply
         }
 
         // Tier 3: Intent-Aware On-Device Vietnamese Nutrition Coach
@@ -316,7 +310,7 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         context: CoachNutritionContext,
         history: [(isUser: Bool, text: String)]
     ) async -> CoachChatReply? {
-        let apiKey = geminiAPIKey
+        let apiKey = privateGeminiAPIKey
         guard !apiKey.isEmpty,
               let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=\(apiKey)") else {
             return nil
@@ -603,7 +597,7 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         }
 
         // 9. Smart contextual fallback
-        let reply = "Về câu hỏi \"\(message)\": hôm nay bạn đã nạp \(Int(context.consumedCalories))/\(Int(context.targetCalories)) kcal (còn \(remCal) kcal), Đạm \(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g, Nước \(context.waterMl)/\(context.waterGoalMl) ml. Bạn có thể hỏi cụ thể tên món (vd: \"Phở bò bao nhiêu calo?\"), mức calo (\"Bữa tối dưới 450 kcal\"), hoặc nhập Gemini API Key ở nút cài đặt góc trên để bật trò chuyện AI mở rộng!"
+        let reply = "Về câu hỏi \"\(message)\": hôm nay bạn đã nạp \(Int(context.consumedCalories))/\(Int(context.targetCalories)) kcal (còn \(remCal) kcal), Đạm \(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g, Nước \(context.waterMl)/\(context.waterGoalMl) ml. Bạn có thể hỏi cụ thể tên món (vd: \"Phở bò bao nhiêu calo?\"), mức calo (\"Bữa tối dưới 450 kcal\"), hoặc mục tiêu (\"Tư vấn giảm cân\", \"Đánh giá đạm\") để tôi phân tích chi tiết hơn nhé!"
         return CoachChatReply(
             reply: reply,
             suggestedDishes: smartDishSuggestions(for: q, remCal: remCal, remPro: remPro),
