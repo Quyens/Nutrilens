@@ -137,7 +137,7 @@ async def generate_coach_reply(message: str, ctx: CoachContext) -> Tuple[str, Li
         f"có số liệu cụ thể và gợi ý món Việt phù hợp. Không dùng ký tự markdown như ** hay ###."
     )
 
-    # 1. Primary: OpenRouter LLM
+    # 1. Primary: OpenRouter LLM (disable reasoning tokens so message.content is always populated fast)
     if settings.openrouter_api_key:
         headers = {
             "Authorization": f"Bearer {settings.openrouter_api_key}",
@@ -145,25 +145,33 @@ async def generate_coach_reply(message: str, ctx: CoachContext) -> Tuple[str, Li
             "HTTP-Referer": "https://nutrilens.app",
             "X-Title": "NutriLens iOS",
         }
-        payload = {
-            "model": settings.openrouter_model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": message},
-            ],
-            "temperature": 0.65,
-            "max_tokens": 420,
-        }
-        try:
-            async with httpx.AsyncClient(timeout=20.0) as client:
-                resp = await client.post(OPENROUTER_CHAT_URL, headers=headers, json=payload)
-                resp.raise_for_status()
-                reply_text = resp.json()["choices"][0]["message"]["content"].replace("**", "").strip()
-                if reply_text:
-                    suggestions = _suggest_dishes(rem_cal, rem_pro)
-                    return reply_text, suggestions, rem_cal, rem_pro, "openrouter_ai"
-        except Exception:
-            pass
+        candidate_models = [settings.openrouter_model]
+        if "nvidia/nemotron-3.5-lightning:free" not in candidate_models:
+            candidate_models.append("nvidia/nemotron-3.5-lightning:free")
+
+        for model_id in candidate_models:
+            payload = {
+                "model": model_id,
+                "reasoning": {"enabled": False},
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": message},
+                ],
+                "temperature": 0.65,
+                "max_tokens": 550,
+            }
+            try:
+                async with httpx.AsyncClient(timeout=18.0) as client:
+                    resp = await client.post(OPENROUTER_CHAT_URL, headers=headers, json=payload)
+                    resp.raise_for_status()
+                    choice_msg = resp.json().get("choices", [{}])[0].get("message", {})
+                    raw_content = choice_msg.get("content") or ""
+                    reply_text = raw_content.replace("**", "").replace("###", "").strip()
+                    if reply_text:
+                        suggestions = _suggest_dishes(rem_cal, rem_pro)
+                        return reply_text, suggestions, rem_cal, rem_pro, "openrouter_ai"
+            except Exception:
+                continue
 
     # 2. Secondary: Direct Gemini
     if settings.gemini_api_key:
