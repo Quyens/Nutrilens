@@ -387,6 +387,51 @@ final class AuthenticationTests: XCTestCase {
         }
     }
 
+    func testUnreachableSupabaseFallsBackToLocalKeychainRegisterLogoutLogin() async throws {
+        final class InMemoryKeychain: KeychainServiceProtocol, @unchecked Sendable {
+            private var store: [String: Data] = [:]
+            func save(key: String, data: Data) throws { store[key] = data }
+            func read(key: String) throws -> Data? { store[key] }
+            func delete(key: String) throws { store.removeValue(forKey: key) }
+        }
+
+        let unreachableConfig = SupabaseConfiguration(
+            url: URL(string: "https://nonexistent-paused-project.invalid"),
+            publishableKey: "sb_publishable_test_key"
+        )
+        let provider = SupabaseClientProvider(configuration: unreachableConfig)
+        let repo = AuthenticationRepository(keychainService: InMemoryKeychain(), clientProvider: provider)
+
+        // 1. Register succeeds via local Keychain fallback
+        let regSession = try await repo.register(
+            email: "quyen@nutrilens.vn",
+            password: "Password123!",
+            displayName: "Trần Văn Quyền"
+        )
+        XCTAssertTrue(regSession.isAuthenticated)
+        XCTAssertEqual(regSession.user?.email, "quyen@nutrilens.vn")
+        XCTAssertEqual(regSession.user?.displayName, "Trần Văn Quyền")
+
+        // 2. Logout clears active session
+        try await repo.logout()
+        let afterLogout = try await repo.getCurrentSession()
+        XCTAssertFalse(afterLogout.isAuthenticated)
+
+        // 3. Wrong password is rejected
+        do {
+            _ = try await repo.login(email: "quyen@nutrilens.vn", password: "WrongPassword1")
+            XCTFail("Expected wrongPassword")
+        } catch let err as AuthError {
+            XCTAssertEqual(err, .wrongPassword)
+        }
+
+        // 4. Correct password logs back in seamlessly
+        let loginSession = try await repo.login(email: "quyen@nutrilens.vn", password: "Password123!")
+        XCTAssertTrue(loginSession.isAuthenticated)
+        XCTAssertEqual(loginSession.user?.id, regSession.user?.id)
+        XCTAssertEqual(loginSession.user?.displayName, "Trần Văn Quyền")
+    }
+
     // MARK: - 6. ViewModel Tests
 
     func testViewModelLoginFormValidation() {

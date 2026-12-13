@@ -27,6 +27,37 @@ public enum BackendErrorMapper {
         return redacted
     }
 
+    public static func isNetworkOrHostError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSURLErrorDomain {
+            let networkCodes: Set<Int> = [
+                NSURLErrorNotConnectedToInternet,
+                NSURLErrorCannotFindHost,
+                NSURLErrorCannotConnectToHost,
+                NSURLErrorDNSLookupFailed,
+                NSURLErrorNetworkConnectionLost,
+                NSURLErrorTimedOut,
+                NSURLErrorInternationalRoamingOff,
+                NSURLErrorDataNotAllowed,
+                NSURLErrorSecureConnectionFailed
+            ]
+            if networkCodes.contains(nsError.code) {
+                return true
+            }
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error,
+           isNetworkOrHostError(underlying) {
+            return true
+        }
+        let lower = error.localizedDescription.lowercased()
+        let indicators = [
+            "network", "offline", "timed out", "internet",
+            "hostname", "could not find", "could not connect", "dns",
+            "máy chủ", "ngoại tuyến", "kết nối"
+        ]
+        return indicators.contains(where: { lower.contains($0) })
+    }
+
     public static func mapAuthError(_ error: Error) -> AuthError {
         if let authError = error as? AuthError {
             return authError
@@ -35,6 +66,9 @@ public enum BackendErrorMapper {
         let lower = raw.lowercased()
         AppLogger.security.error("Supabase Auth error: \(redactSensitive(raw))")
 
+        if isNetworkOrHostError(error) {
+            return .networkUnavailable
+        }
         if lower.contains("invalid login credentials") || lower.contains("invalid_credentials") {
             return .wrongPassword
         }
@@ -46,9 +80,6 @@ public enum BackendErrorMapper {
         }
         if lower.contains("expired") || lower.contains("refresh_token_not_found") {
             return .sessionExpired
-        }
-        if lower.contains("network") || lower.contains("offline") || lower.contains("timed out") || lower.contains("internet") {
-            return .networkUnavailable
         }
         if lower.contains("rate limit") || lower.contains("too many requests") {
             return .backendUnavailable(message: "Bạn đã thực hiện quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.")
