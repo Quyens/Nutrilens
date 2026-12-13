@@ -3,9 +3,11 @@
 //  NutriLens
 //
 //  Production AuthenticationRepository integrating Supabase Auth with Keychain
-//  session storage while preserving offline Guest Mode.
+//  session storage, plus resilient local Keychain Account fallback when Supabase
+//  is unreachable/paused so users can always register & sign in on device.
 //
 
+import CryptoKit
 import Foundation
 import Supabase
 
@@ -13,6 +15,13 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
     private let keychainService: KeychainServiceProtocol
     private let clientProvider: SupabaseClientProvider
     private let sessionKey = "com.nutrilens.auth.session"
+    private let localAccountsKey = "com.nutrilens.auth.local_accounts"
+
+    private struct LocalAccountRecord: Codable {
+        let user: AuthUser
+        let salt: String
+        let passwordHash: String
+    }
 
     public init(
         keychainService: KeychainServiceProtocol = KeychainService.shared,
@@ -23,10 +32,14 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
     }
 
     public func getCurrentSession() async throws -> AuthenticationSession {
-        // 1. Check persisted local session (Guest or cached metadata)
+        // 1. Check persisted local session (Guest, Local Account, or cached Supabase metadata)
         if let data = try keychainService.read(key: sessionKey),
            let cached = try? JSONDecoder().decode(AuthenticationSession.self, from: data) {
             if cached.isGuest {
+                return cached
+            }
+            // If this user belongs to local Keychain accounts, keep session active offline
+            if let email = cached.user?.email, hasLocalAccount(email: email) {
                 return cached
             }
             // If Supabase is configured, refresh/verify live session
@@ -39,7 +52,6 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
                     return refreshed
                 } catch {
                     AppLogger.security.warning("Supabase session expired or unavailable: \(BackendErrorMapper.redactSensitive(error.localizedDescription))")
-                    // If offline, keep cached authenticated identity only if not explicitly expired; otherwise unauthenticated
                     if BackendErrorMapper.mapAuthError(error) == .networkUnavailable {
                         return cached
                     }
@@ -69,9 +81,10 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
             )
         }
 
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let cleanName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+
         do {
-            let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
-            let cleanName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
             let metadata: [String: AnyJSON] = cleanName.isEmpty ? [:] : ["display_name": .string(cleanName)]
 
             let response = try await client.auth.signUp(
@@ -85,7 +98,12 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
             try? saveCachedSession(session)
             return session
         } catch {
-            throw BackendErrorMapper.mapAuthError(error)
+            let mapped = BackendErrorMapper.mapAuthError(error)
+            if mapped == .networkUnavailable {
+                AppLogger.security.warning("Supabase unreachable during register; falling back to local Keychain account store.")
+                return try registerLocalAccount(email: cleanEmail, password: password, displayName: cleanName)
+            }
+            throw mapped
         }
     }
 
@@ -96,15 +114,21 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
             )
         }
 
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
         do {
-            let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
             let sbSession = try await client.auth.signIn(email: cleanEmail, password: password)
             let authUser = mapSupabaseUser(sbSession.user, fallbackDisplayName: nil)
             let session = AuthenticationSession.authenticated(user: authUser)
             try? saveCachedSession(session)
             return session
         } catch {
-            throw BackendErrorMapper.mapAuthError(error)
+            let mapped = BackendErrorMapper.mapAuthError(error)
+            if mapped == .networkUnavailable {
+                AppLogger.security.warning("Supabase unreachable during login; authenticating against local Keychain account store.")
+                return try loginLocalAccount(email: cleanEmail, password: password)
+            }
+            throw mapped
         }
     }
 
@@ -163,13 +187,17 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
             return
         }
 
+        if let email = current.user?.email, hasLocalAccount(email: email) {
+            removeLocalAccount(email: email)
+            try await logout()
+            return
+        }
+
         guard let client = clientProvider.client, let user = current.user else {
             try await logout()
             return
         }
 
-        // Remove user's own profile row (cascades user-owned tables via RLS + FK) and sign out.
-        // Note: Deleting the root auth.users entry requires a Supabase Edge Function with admin privileges.
         do {
             try await client
                 .from("profiles")
@@ -192,6 +220,90 @@ public final class AuthenticationRepository: AuthenticationRepositoryProtocol, @
         }
 
         let session = AuthenticationSession.guest(user: guestUser)
+        try saveCachedSession(session)
+        return session
+    }
+
+    // MARK: - Local Keychain Account Fallback (when Supabase host is unreachable/paused)
+
+    private func loadLocalAccounts() -> [LocalAccountRecord] {
+        guard let data = try? keychainService.read(key: localAccountsKey),
+              let records = try? JSONDecoder().decode([LocalAccountRecord].self, from: data) else {
+            return []
+        }
+        return records
+    }
+
+    private func saveLocalAccounts(_ records: [LocalAccountRecord]) throws {
+        let data = try JSONEncoder().encode(records)
+        try keychainService.save(key: localAccountsKey, data: data)
+    }
+
+    private func hasLocalAccount(email: String) -> Bool {
+        let normalized = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return loadLocalAccounts().contains { $0.user.email.lowercased() == normalized }
+    }
+
+    private func removeLocalAccount(email: String) {
+        let normalized = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let remaining = loadLocalAccounts().filter { $0.user.email.lowercased() != normalized }
+        try? saveLocalAccounts(remaining)
+    }
+
+    private func hashPassword(_ password: String, salt: String) -> String {
+        let digest = SHA256.hash(data: Data("\(salt):\(password)".utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func registerLocalAccount(email: String, password: String, displayName: String) throws -> AuthenticationSession {
+        var accounts = loadLocalAccounts()
+        if accounts.contains(where: { $0.user.email.lowercased() == email }) {
+            throw AuthError.emailAlreadyInUse
+        }
+
+        let resolvedName = displayName.isEmpty
+            ? (email.split(separator: "@").first.map(String.init) ?? "Người dùng NutriLens")
+            : displayName
+        let newUser = AuthUser(
+            id: UUID(),
+            email: email,
+            displayName: resolvedName,
+            isEmailVerified: true,
+            isGuest: false,
+            isMockAccount: false,
+            createdAt: Date(),
+            lastLoginAt: Date()
+        )
+        let salt = UUID().uuidString
+        let record = LocalAccountRecord(
+            user: newUser,
+            salt: salt,
+            passwordHash: hashPassword(password, salt: salt)
+        )
+        accounts.append(record)
+        try saveLocalAccounts(accounts)
+
+        let session = AuthenticationSession.authenticated(user: newUser)
+        try saveCachedSession(session)
+        return session
+    }
+
+    private func loginLocalAccount(email: String, password: String) throws -> AuthenticationSession {
+        var accounts = loadLocalAccounts()
+        guard let index = accounts.firstIndex(where: { $0.user.email.lowercased() == email }) else {
+            throw AuthError.userNotFound
+        }
+        let record = accounts[index]
+        guard hashPassword(password, salt: record.salt) == record.passwordHash else {
+            throw AuthError.wrongPassword
+        }
+
+        var updatedUser = record.user
+        updatedUser.lastLoginAt = Date()
+        accounts[index] = LocalAccountRecord(user: updatedUser, salt: record.salt, passwordHash: record.passwordHash)
+        try? saveLocalAccounts(accounts)
+
+        let session = AuthenticationSession.authenticated(user: updatedUser)
         try saveCachedSession(session)
         return session
     }

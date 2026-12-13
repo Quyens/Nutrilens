@@ -1558,7 +1558,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 93Z5KU8S73;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NutriLensWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1580,7 +1582,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 93Z5KU8S73;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NutriLensWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
