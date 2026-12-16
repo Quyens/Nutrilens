@@ -109,14 +109,6 @@ public struct HomeView: View {
                             AIFoodScanBanner(onScan: onScanTapped)
                                 .padding(.top, -4)
 
-                            // 2.5. V3.0 SMART NUTRITION TOOLS HUB
-                            SmartToolsHubSection(
-                                activeHealthGuardFilters: healthGuardStore.profile.activeCount,
-                                onSelectTool: { tool in
-                                    activeSmartTool = tool
-                                }
-                            )
-
                             // 3. TODAY'S MEALS ("Bữa ăn hôm nay" — Food-First Experience)
                             TodaysMealsSection(
                                 meals: viewModel.todaysMeals,
@@ -171,8 +163,17 @@ public struct HomeView: View {
                 }
             }
             .overlay {
-                DraggableNutriCoachBubble {
-                    showingNutriCoach = true
+                ZStack {
+                    DraggableNutriCoachBubble {
+                        showingNutriCoach = true
+                    }
+
+                    DraggableRadialSmartToolsMenu(
+                        activeHealthGuardFilters: healthGuardStore.profile.activeCount,
+                        onSelectTool: { tool in
+                            activeSmartTool = tool
+                        }
+                    )
                 }
             }
             .sheet(isPresented: $showingNutriCoach) {
@@ -2743,66 +2744,33 @@ private enum SmartToolDestination: String, Identifiable {
     var id: String { rawValue }
 }
 
-private struct SmartToolsHubSection: View {
+private struct DraggableRadialSmartToolsMenu: View {
     let activeHealthGuardFilters: Int
     let onSelectTool: (SmartToolDestination) -> Void
 
-    private struct ToolCardItem: Identifiable {
+    @State private var isExpanded: Bool = false
+    @State private var position: CGPoint? = nil
+    @State private var isDragging: Bool = false
+
+    private struct RadialToolItem: Identifiable {
         let id: SmartToolDestination
         let icon: String
-        let title: String
-        let subtitle: String
+        let label: String
         let tint: Color
         let badge: String?
     }
 
-    private var items: [ToolCardItem] {
+    private var items: [RadialToolItem] {
         [
-            ToolCardItem(
-                id: .barcode,
-                icon: "barcode.viewfinder",
-                title: "Mã vạch & Nhãn",
-                subtitle: "Nutri-Score · OCR",
-                tint: Color(red: 0.12, green: 0.60, blue: 0.36),
-                badge: nil
-            ),
-            ToolCardItem(
-                id: .menuScanner,
-                icon: "menucard.fill",
-                title: "Quét Thực Đơn",
-                subtitle: "Chấm điểm món quán",
-                tint: Color(red: 0.08, green: 0.54, blue: 0.46),
-                badge: "Mới"
-            ),
-            ToolCardItem(
-                id: .voiceLog,
-                icon: "mic.fill",
-                title: "Nói để Ghi món",
-                subtitle: "Giọng nói tiếng Việt",
-                tint: Color(red: 0.18, green: 0.58, blue: 0.72),
-                badge: nil
-            ),
-            ToolCardItem(
-                id: .fridgeChef,
-                icon: "refrigerator.fill",
-                title: "Tủ Lạnh → Món",
-                subtitle: "Gợi ý nấu ăn ngay",
-                tint: Color(red: 0.84, green: 0.50, blue: 0.12),
-                badge: nil
-            ),
-            ToolCardItem(
-                id: .foodCompare,
-                icon: "arrow.left.arrow.right",
-                title: "So sánh 2 món",
-                subtitle: "Chọn món tối ưu",
-                tint: Color(red: 0.48, green: 0.38, blue: 0.78),
-                badge: nil
-            ),
-            ToolCardItem(
+            RadialToolItem(id: .barcode, icon: "barcode.viewfinder", label: "Mã vạch", tint: Color(red: 0.12, green: 0.60, blue: 0.36), badge: nil),
+            RadialToolItem(id: .menuScanner, icon: "menucard.fill", label: "Thực đơn", tint: Color(red: 0.08, green: 0.54, blue: 0.46), badge: nil),
+            RadialToolItem(id: .voiceLog, icon: "mic.fill", label: "Giọng nói", tint: Color(red: 0.18, green: 0.58, blue: 0.72), badge: nil),
+            RadialToolItem(id: .fridgeChef, icon: "refrigerator.fill", label: "Tủ lạnh", tint: Color(red: 0.84, green: 0.50, blue: 0.12), badge: nil),
+            RadialToolItem(id: .foodCompare, icon: "arrow.left.arrow.right", label: "So sánh", tint: Color(red: 0.48, green: 0.38, blue: 0.78), badge: nil),
+            RadialToolItem(
                 id: .healthGuard,
                 icon: "shield.lefthalf.filled.badge.checkmark",
-                title: "Health Guard",
-                subtitle: activeHealthGuardFilters > 0 ? "\(activeHealthGuardFilters) bộ lọc đang bật" : "Bệnh lý & Dị ứng",
+                label: "Health Guard",
                 tint: Color(red: 0.82, green: 0.24, blue: 0.28),
                 badge: activeHealthGuardFilters > 0 ? "\(activeHealthGuardFilters)" : nil
             )
@@ -2810,83 +2778,166 @@ private struct SmartToolsHubSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                HStack(spacing: 6) {
-                    Image(systemName: "wand.and.stars")
-                        .font(.system(size: 13.5, weight: .bold))
-                        .foregroundColor(Color(red: 0.12, green: 0.58, blue: 0.35))
-                    Text("Công cụ thông minh")
-                        .font(.system(size: 16.5, weight: .bold, design: .rounded))
-                        .foregroundColor(AppColors.textPrimary)
+        GeometryReader { geo in
+            let defaultPos = CGPoint(x: 42, y: geo.size.height - 114)
+            let collapsedPos = position ?? defaultPos
+            let expandedCenter = CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.56)
+            let activeCenter = isExpanded ? expandedCenter : collapsedPos
+            let orbitRadius: CGFloat = 114
+
+            ZStack {
+                // Dimmed Backdrop when Radial Wheel is open
+                if isExpanded {
+                    Color.black.opacity(0.32)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                        .onTapGesture {
+                            toggleExpanded(false)
+                        }
                 }
-                Spacer()
-                Text("6 tính năng")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundColor(Color(red: 0.12, green: 0.54, blue: 0.33))
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(Color.white.opacity(0.9))
-                    .clipShape(Capsule())
-            }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(items) { item in
-                        Button {
-                            #if canImport(UIKit)
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            #endif
+                // Subtle Orbit Guide Ring
+                Circle()
+                    .stroke(
+                        Color.white.opacity(0.45),
+                        style: StrokeStyle(lineWidth: 1.5, dash: [5, 5])
+                    )
+                    .frame(width: orbitRadius * 2, height: orbitRadius * 2)
+                    .scaleEffect(isExpanded ? 1.0 : 0.15)
+                    .opacity(isExpanded ? 1.0 : 0.0)
+                    .position(activeCenter)
+                    .allowsHitTesting(false)
+
+                // 6 Rotating Radial Satellite Buttons
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    let baseAngle = (-90.0 + Double(index) * (360.0 / Double(items.count))) * .pi / 180.0
+                    let targetX = activeCenter.x + (isExpanded ? CGFloat(cos(baseAngle)) * orbitRadius : 0)
+                    let targetY = activeCenter.y + (isExpanded ? CGFloat(sin(baseAngle)) * orbitRadius : 0)
+
+                    Button {
+                        #if canImport(UIKit)
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        #endif
+                        toggleExpanded(false)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
                             onSelectTool(item.id)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .fill(item.tint.opacity(0.14))
-                                            .frame(width: 36, height: 36)
-                                        Image(systemName: item.icon)
-                                            .font(.system(size: 16, weight: .bold))
-                                            .foregroundColor(item.tint)
-                                    }
-                                    Spacer()
-                                    if let badge = item.badge {
-                                        Text(badge)
-                                            .font(.system(size: 10, weight: .heavy))
-                                            .foregroundColor(.white)
-                                            .padding(.horizontal, 7)
-                                            .padding(.vertical, 3)
-                                            .background(item.tint)
-                                            .clipShape(Capsule())
-                                    }
-                                }
+                        }
+                    } label: {
+                        VStack(spacing: 5) {
+                            ZStack(alignment: .topTrailing) {
+                                Circle()
+                                    .fill(Color.white)
+                                    .frame(width: 56, height: 56)
+                                    .shadow(color: Color.black.opacity(0.16), radius: 8, x: 0, y: 4)
 
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.title)
-                                        .font(.system(size: 13.5, weight: .bold))
-                                        .foregroundColor(AppColors.textPrimary)
-                                        .lineLimit(1)
-                                    Text(item.subtitle)
-                                        .font(.system(size: 11))
-                                        .foregroundColor(AppColors.textSecondary)
-                                        .lineLimit(1)
+                                Circle()
+                                    .fill(item.tint.opacity(0.16))
+                                    .frame(width: 48, height: 48)
+                                    .overlay(
+                                        Image(systemName: item.icon)
+                                            .font(.system(size: 20, weight: .bold))
+                                            .foregroundColor(item.tint)
+                                    )
+                                    .frame(width: 56, height: 56)
+
+                                if let badge = item.badge {
+                                    Text(badge)
+                                        .font(.system(size: 10, weight: .heavy))
+                                        .foregroundColor(.white)
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 2)
+                                        .background(item.tint)
+                                        .clipShape(Capsule())
+                                        .offset(x: 3, y: -3)
                                 }
                             }
-                            .padding(12)
-                            .frame(width: 142, alignment: .leading)
-                            .background(Color.white.opacity(0.95))
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1)
-                            )
-                            .shadow(color: Color.black.opacity(0.04), radius: 6, x: 0, y: 2)
+
+                            Text(item.label)
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(AppColors.textPrimary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Color.white.opacity(0.95))
+                                .clipShape(Capsule())
+                                .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .buttonStyle(.plain)
+                    .scaleEffect(isExpanded ? 1.0 : 0.1)
+                    .rotationEffect(.degrees(isExpanded ? 0 : -110))
+                    .opacity(isExpanded ? 1.0 : 0.0)
+                    .position(x: targetX, y: targetY)
+                    .allowsHitTesting(isExpanded)
+                    .animation(
+                        .spring(response: 0.42, dampingFraction: 0.72)
+                            .delay(isExpanded ? Double(index) * 0.032 : Double(items.count - index) * 0.015),
+                        value: isExpanded
+                    )
                 }
-                .padding(.vertical, 2)
+
+                // Center Main Circular Hub Button
+                ZStack {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 58, height: 58)
+                        .shadow(color: Color(red: 0.10, green: 0.58, blue: 0.34).opacity(isDragging || isExpanded ? 0.36 : 0.24), radius: isDragging ? 14 : 9, x: 0, y: isDragging ? 7 : 4)
+
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.22, green: 0.72, blue: 0.44),
+                                    Color(red: 0.10, green: 0.58, blue: 0.34)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 52, height: 52)
+
+                    Image(systemName: isExpanded ? "xmark" : "square.grid.2x2.fill")
+                        .font(.system(size: isExpanded ? 19 : 20, weight: .bold))
+                        .foregroundColor(.white)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                }
+                .contentShape(Circle())
+                .scaleEffect(isDragging ? 1.08 : (isExpanded ? 1.06 : 1.0))
+                .onTapGesture {
+                    toggleExpanded(!isExpanded)
+                }
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 10, coordinateSpace: .named("radialToolsDragSpace"))
+                        .onChanged { value in
+                            guard !isExpanded else { return }
+                            isDragging = true
+                            let clampedX = min(max(36, value.location.x), geo.size.width - 36)
+                            let clampedY = min(max(92, value.location.y), geo.size.height - 104)
+                            position = CGPoint(x: clampedX, y: clampedY)
+                        }
+                        .onEnded { value in
+                            guard !isExpanded else { return }
+                            isDragging = false
+                            let snapX: CGFloat = value.location.x < geo.size.width / 2 ? 42 : geo.size.width - 42
+                            let clampedY = min(max(92, value.location.y), geo.size.height - 104)
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
+                                position = CGPoint(x: snapX, y: clampedY)
+                            }
+                        }
+                )
+                .position(activeCenter)
+                .animation(.spring(response: 0.40, dampingFraction: 0.76), value: isExpanded)
+                .accessibilityLabel("Mở vòng tròn công cụ thông minh")
             }
+        }
+        .coordinateSpace(name: "radialToolsDragSpace")
+    }
+
+    private func toggleExpanded(_ expand: Bool) {
+        #if canImport(UIKit)
+        UIImpactFeedbackGenerator(style: expand ? .medium : .light).impactOccurred()
+        #endif
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.74)) {
+            isExpanded = expand
         }
     }
 }
