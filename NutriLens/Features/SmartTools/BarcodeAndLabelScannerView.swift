@@ -410,6 +410,7 @@ public struct BarcodeAndLabelScannerView: View {
     @State private var errorMessage: String? = nil
     @State private var result: ScannedProductNutrition? = nil
     @State private var selectedPhotoItem: PhotosPickerItem? = nil
+    @State private var showingLabelCamera: Bool = false
     @State private var ocrRawPreview: String = ""
 
     private let brandGradient = LinearGradient(
@@ -523,6 +524,14 @@ public struct BarcodeAndLabelScannerView: View {
             guard let item else { return }
             Task { await processLabelPhoto(item) }
         }
+        #if canImport(UIKit)
+        .fullScreenCover(isPresented: $showingLabelCamera) {
+            DirectCameraCaptureSheet { capturedImage in
+                Task { await processLabelUIImage(capturedImage) }
+            }
+            .ignoresSafeArea()
+        }
+        #endif
     }
 
     private func modePill(_ title: String, icon: String, index: Int) -> some View {
@@ -638,17 +647,41 @@ public struct BarcodeAndLabelScannerView: View {
                 .font(.system(size: 12.5))
                 .foregroundColor(AppColors.textSecondary)
 
-            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                HStack(spacing: 8) {
-                    Image(systemName: "photo.badge.plus.fill")
-                    Text("Chọn ảnh Nhãn Dinh Dưỡng để quét OCR")
+            HStack(spacing: 10) {
+                Button {
+                    #if canImport(UIKit)
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        showingLabelCamera = true
+                    } else {
+                        errorMessage = "Camera chỉ hoạt động trên iPhone thật. Hãy dùng nút Thư viện trên Simulator."
+                    }
+                    #endif
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "camera.fill")
+                        Text("Chụp Nhãn")
+                    }
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(brandGradient)
+                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                 }
-                .font(.system(size: 14, weight: .bold))
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .background(brandGradient)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .buttonStyle(.plain)
+
+                PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "photo.on.rectangle")
+                        Text("Thư viện")
+                    }
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundColor(Color(red: 0.10, green: 0.50, blue: 0.30))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(Color(red: 0.91, green: 0.97, blue: 0.93))
+                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                }
             }
 
             if !ocrRawPreview.isEmpty {
@@ -804,6 +837,27 @@ public struct BarcodeAndLabelScannerView: View {
                     self.errorMessage = error.localizedDescription
                     self.isLoading = false
                 }
+            }
+        }
+    }
+
+    private func processLabelUIImage(_ uiImage: UIImage) async {
+        await MainActor.run {
+            isLoading = true
+            errorMessage = nil
+        }
+        do {
+            let text = try await NutritionLabelOCRParser.recognizeText(from: uiImage)
+            let parsed = NutritionLabelOCRParser.parseLabelText(text)
+            await MainActor.run {
+                self.ocrRawPreview = text
+                self.result = parsed
+                self.isLoading = false
+            }
+        } catch {
+            await MainActor.run {
+                self.errorMessage = "Lỗi OCR nhãn dinh dưỡng: \(error.localizedDescription)"
+                self.isLoading = false
             }
         }
     }

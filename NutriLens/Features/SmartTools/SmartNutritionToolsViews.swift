@@ -66,6 +66,7 @@ public struct MenuScannerView: View {
     public var onLogDish: ((VietnameseDishProfile) -> Void)?
 
     @State private var selectedPhotoItem: PhotosPickerItem? = nil
+    @State private var showingCameraPicker: Bool = false
     @State private var isAnalyzing: Bool = false
     @State private var rawMenuText: String = ""
     @State private var rankedItems: [RankedMenuItem] = []
@@ -101,17 +102,41 @@ public struct MenuScannerView: View {
                             .font(.system(size: 12.5))
                             .foregroundColor(AppColors.textSecondary)
 
-                        PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "doc.text.viewfinder")
-                                Text("Chọn ảnh Thực Đơn để quét OCR")
+                        HStack(spacing: 10) {
+                            Button {
+                                #if canImport(UIKit)
+                                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                                    showingCameraPicker = true
+                                } else {
+                                    errorMessage = "Camera chỉ hoạt động trên iPhone thật. Trên Simulator bạn dùng nút Thư viện hoặc Thực đơn mẫu nhé."
+                                }
+                                #endif
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "camera.fill")
+                                    Text("Chụp Thực Đơn")
+                                }
+                                .font(.system(size: 13.5, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(brandGradient)
+                                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                             }
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                            .background(brandGradient)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .buttonStyle(.plain)
+
+                            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "photo.on.rectangle")
+                                    Text("Thư viện")
+                                }
+                                .font(.system(size: 13.5, weight: .bold))
+                                .foregroundColor(Color(red: 0.10, green: 0.50, blue: 0.30))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(Color(red: 0.91, green: 0.97, blue: 0.93))
+                                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                            }
                         }
 
                         Button {
@@ -235,9 +260,41 @@ public struct MenuScannerView: View {
             }
         }
         .background(botanicalSheetBackground)
+        #if canImport(UIKit)
+        .fullScreenCover(isPresented: $showingCameraPicker) {
+            DirectCameraCaptureSheet { capturedImage in
+                Task { await analyzeUIImage(capturedImage) }
+            }
+            .ignoresSafeArea()
+        }
+        #endif
         .onChange(of: selectedPhotoItem) { _, item in
             guard let item else { return }
             Task { await analyzePhoto(item) }
+        }
+    }
+
+    private func analyzeUIImage(_ uiImage: UIImage) async {
+        await MainActor.run {
+            isAnalyzing = true
+            errorMessage = nil
+        }
+        do {
+            let text = try await NutritionLabelOCRParser.recognizeText(from: uiImage)
+            let ranked = MenuOCRAnalyzer.analyzeMenuText(text, remainingCalories: remainingCalories, profile: healthGuard.profile)
+            await MainActor.run {
+                rawMenuText = text
+                rankedItems = ranked
+                if ranked.isEmpty {
+                    errorMessage = "OCR đã đọc văn bản nhưng chưa khớp món Việt nào trong danh mục 30+ món. Hãy chụp gần và rõ tên món hơn!"
+                }
+                isAnalyzing = false
+            }
+        } catch {
+            await MainActor.run {
+                errorMessage = "Lỗi quét thực đơn: \(error.localizedDescription)"
+                isAnalyzing = false
+            }
         }
     }
 
@@ -746,3 +803,50 @@ private var botanicalSheetBackground: some View {
     }
     .ignoresSafeArea()
 }
+
+
+#if canImport(UIKit)
+public struct DirectCameraCaptureSheet: UIViewControllerRepresentable {
+    public var onImageCaptured: (UIImage) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    public init(onImageCaptured: @escaping (UIImage) -> Void) {
+        self.onImageCaptured = onImageCaptured
+    }
+
+    public func makeCoordinator() -> Coordinator {
+        Coordinator(onImageCaptured: onImageCaptured, dismiss: dismiss)
+    }
+
+    public func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.cameraCaptureMode = .photo
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    public func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    public final class Coordinator: NSObject, UINavigationControllerDelegate, UIImagePickerControllerDelegate {
+        private let onImageCaptured: (UIImage) -> Void
+        private let dismiss: DismissAction
+
+        init(onImageCaptured: @escaping (UIImage) -> Void, dismiss: DismissAction) {
+            self.onImageCaptured = onImageCaptured
+            self.dismiss = dismiss
+        }
+
+        public func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let image = info[.originalImage] as? UIImage {
+                onImageCaptured(image)
+            }
+            dismiss()
+        }
+
+        public func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            dismiss()
+        }
+    }
+}
+#endif
