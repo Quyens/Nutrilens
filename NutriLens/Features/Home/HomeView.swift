@@ -2884,7 +2884,7 @@ private struct DraggableRadialSmartToolsMenu: View {
                     )
                 }
 
-                // Liquid Glass Frosted Circle (Icon-only, exact reference aesthetic)
+                // Exact Sage-Mint Liquid Glass Circle (#D3E4D2 -> #CCE2C9 -> #BBD7B1, icon #3E8957)
                 ZStack {
                     Circle()
                         .fill(.ultraThinMaterial)
@@ -2893,12 +2893,24 @@ private struct DraggableRadialSmartToolsMenu: View {
                                 .fill(
                                     LinearGradient(
                                         colors: [
-                                            Color.white.opacity(0.42),
-                                            Color.white.opacity(0.14),
-                                            Color(red: 0.88, green: 0.96, blue: 0.91).opacity(0.22)
+                                            Color(red: 0.827, green: 0.894, blue: 0.824).opacity(0.82), // #D3E4D2
+                                            Color(red: 0.800, green: 0.886, blue: 0.788).opacity(0.78), // #CCE2C9
+                                            Color(red: 0.733, green: 0.843, blue: 0.694).opacity(0.76)  // #BBD7B1
                                         ],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
+                                    )
+                                )
+                        )
+                        .overlay(
+                            // Soft top-left luminous glass sheen
+                            Circle()
+                                .fill(
+                                    RadialGradient(
+                                        colors: [Color.white.opacity(0.45), Color.clear],
+                                        center: UnitPoint(x: 0.26, y: 0.20),
+                                        startRadius: 1,
+                                        endRadius: 24
                                     )
                                 )
                         )
@@ -2907,19 +2919,19 @@ private struct DraggableRadialSmartToolsMenu: View {
                                 .stroke(
                                     LinearGradient(
                                         colors: [
-                                            Color.white.opacity(0.95),
-                                            Color.white.opacity(0.30),
-                                            Color.white.opacity(0.70)
+                                            Color(red: 0.969, green: 0.973, blue: 0.969),             // #F7F8F7
+                                            Color.white.opacity(0.55),
+                                            Color.white.opacity(0.78)
                                         ],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     ),
-                                    lineWidth: 1.4
+                                    lineWidth: 1.6
                                 )
                         )
                         .frame(width: 54, height: 54)
                         .shadow(
-                            color: Color(red: 0.08, green: 0.36, blue: 0.22).opacity(isDragging ? 0.22 : 0.14),
+                            color: Color(red: 0.16, green: 0.44, blue: 0.26).opacity(isDragging ? 0.26 : 0.16),
                             radius: isDragging ? 14 : 10,
                             x: 0,
                             y: isDragging ? 6 : 4
@@ -2927,7 +2939,7 @@ private struct DraggableRadialSmartToolsMenu: View {
 
                     Image(systemName: isExpanded ? "xmark" : "sparkles")
                         .font(.system(size: isExpanded ? 18 : 22, weight: .semibold))
-                        .foregroundColor(Color(red: 0.14, green: 0.50, blue: 0.30))
+                        .foregroundColor(Color(red: 0.243, green: 0.537, blue: 0.341)) // #3E8957
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 }
                 .contentShape(Circle())
