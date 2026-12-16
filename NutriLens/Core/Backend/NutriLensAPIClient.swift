@@ -1144,4 +1144,130 @@ public final class NutriLensAPIClient: @unchecked Sendable {
             isAIGenerated: false
         )
     }
+
+    // MARK: - 8. AI Vision Fridge-to-Table Ingredient Analyzer & Recipe Generator
+
+    public struct AIFridgeAnalysisResult: Sendable {
+        public let detectedIngredients: [String]
+        public let recipes: [FridgeRecipe]
+        public let isAIGenerated: Bool
+    }
+
+    public func analyzeFridgePhotoWithAI(
+        jpegData: Data,
+        remainingCalories: Double,
+        healthGuardProfile: HealthGuardProfile
+    ) async -> AIFridgeAnalysisResult {
+        let apiKey = privateOpenRouterAPIKey
+        guard !apiKey.isEmpty,
+              let url = URL(string: "https://openrouter.ai/api/v1/chat/completions") else {
+            return AIFridgeAnalysisResult(detectedIngredients: [], recipes: [], isAIGenerated: false)
+        }
+
+        let condText = healthGuardProfile.conditions.map(\.title).joined(separator: ", ")
+        let allergenText = healthGuardProfile.allergens.map(\.title).joined(separator: ", ")
+        let base64Image = jpegData.base64EncodedString()
+
+        let prompt = """
+        Nhìn ảnh nguyên liệu/tủ lạnh này và:
+        1. Liệt kê các nguyên liệu thực phẩm thấy được trong ảnh bằng tiếng Việt.
+        2. Đề xuất 3 món Việt ngon nấu được ngay từ các nguyên liệu đó, phù hợp ngân sách còn \(Int(max(250, remainingCalories))) kcal.
+        - Hồ sơ sức khỏe: \(condText.isEmpty ? "Bình thường" : condText). Dị ứng cần tránh: \(allergenText.isEmpty ? "Không" : allergenText).
+
+        CHỈ TRẢ VỀ ĐÚNG 4 DÒNG THEO MẪU (không giải thích, không markdown):
+        INGREDIENTS|Nguyên liệu 1, Nguyên liệu 2, Nguyên liệu 3
+        R|Tên món Việt 1|số_phút|kcal|protein|carb|fat|Bước 1; Bước 2; Bước 3
+        R|Tên món Việt 2|số_phút|kcal|protein|carb|fat|Bước 1; Bước 2; Bước 3
+        R|Tên món Việt 3|số_phút|kcal|protein|carb|fat|Bước 1; Bước 2; Bước 3
+        """
+
+        let candidateModels = ["nvidia/nemotron-3.5-super-vl:free", "openrouter/free"]
+        for modelId in candidateModels {
+            let bodyDict: [String: Any] = [
+                "model": modelId,
+                "reasoning": ["enabled": false],
+                "messages": [
+                    [
+                        "role": "user",
+                        "content": [
+                            ["type": "text", "text": prompt],
+                            ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64,\(base64Image)"]]
+                        ]
+                    ]
+                ],
+                "temperature": 0.5,
+                "max_tokens": 700
+            ]
+            guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyDict) else { continue }
+
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 22
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+            request.setValue("https://nutrilens.app", forHTTPHeaderField: "HTTP-Referer")
+            request.setValue("NutriLens iOS", forHTTPHeaderField: "X-Title")
+            request.httpBody = bodyData
+
+            do {
+                let (data, response) = try await session.data(for: request)
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                      let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let choices = json["choices"] as? [[String: Any]],
+                      let msg = choices.first?["message"] as? [String: Any],
+                      let rawText = msg["content"] as? String else {
+                    continue
+                }
+
+                var detected: [String] = []
+                var recipes: [FridgeRecipe] = []
+
+                func num(_ s: String, def: Double) -> Double {
+                    let cleaned = s.replacingOccurrences(of: ",", with: ".").filter { $0.isNumber || $0 == "." }
+                    return Double(cleaned) ?? def
+                }
+
+                for rawLine in rawText.components(separatedBy: .newlines) {
+                    let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let cols = line.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    if line.hasPrefix("INGREDIENTS|"), cols.count >= 2 {
+                        detected = cols[1]
+                            .components(separatedBy: ",")
+                            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                            .filter { !$0.isEmpty }
+                    } else if line.hasPrefix("R|"), cols.count >= 8, !cols[1].isEmpty {
+                        let steps = cols[7]
+                            .components(separatedBy: ";")
+                            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                            .filter { !$0.isEmpty }
+                        recipes.append(
+                            FridgeRecipe(
+                                id: "ai_fridge_\(recipes.count)_\(cols[1])",
+                                title: cols[1].replacingOccurrences(of: "**", with: ""),
+                                requiredIngredients: detected,
+                                cookMinutes: max(5, Int(num(cols[2], def: 15))),
+                                calories: max(50, num(cols[3], def: 350)),
+                                proteinGrams: max(0, num(cols[4], def: 24)),
+                                carbGrams: max(0, num(cols[5], def: 30)),
+                                fatGrams: max(0, num(cols[6], def: 12)),
+                                steps: steps.isEmpty ? ["Sơ chế nguyên liệu vừa nhận diện và chế biến ít dầu mỡ."] : steps
+                            )
+                        )
+                    }
+                }
+
+                if !recipes.isEmpty {
+                    return AIFridgeAnalysisResult(
+                        detectedIngredients: detected,
+                        recipes: recipes,
+                        isAIGenerated: true
+                    )
+                }
+            } catch {
+                continue
+            }
+        }
+
+        return AIFridgeAnalysisResult(detectedIngredients: [], recipes: [], isAIGenerated: false)
+    }
 }

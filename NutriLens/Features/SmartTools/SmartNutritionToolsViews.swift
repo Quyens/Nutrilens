@@ -457,10 +457,18 @@ public enum FridgeChefEngine {
 
 public struct FridgeChefView: View {
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var healthGuard = HealthGuardStore.shared
     public let remainingCalories: Double
     public var onLogRecipe: ((FridgeRecipe) -> Void)?
 
     @State private var selectedIngredients: Set<String> = ["Trứng", "Cà chua", "Ức gà"]
+    @State private var selectedPhotoItem: PhotosPickerItem? = nil
+    @State private var showingCamera: Bool = false
+    @State private var capturedPreview: UIImage? = nil
+    @State private var isAnalyzingPhoto: Bool = false
+    @State private var aiDetectedIngredients: [String] = []
+    @State private var aiRecipes: [FridgeRecipe] = []
+    @State private var photoError: String? = nil
 
     private let brandGradient = LinearGradient(
         colors: [Color(red: 0.22, green: 0.72, blue: 0.44), Color(red: 0.10, green: 0.58, blue: 0.34)],
@@ -474,39 +482,117 @@ public struct FridgeChefView: View {
     }
 
     public var body: some View {
-        let matched = FridgeChefEngine.recommend(selectedIngredients: selectedIngredients, remainingCalories: remainingCalories)
+        let localMatched = FridgeChefEngine.recommend(selectedIngredients: selectedIngredients, remainingCalories: remainingCalories)
+        let displayRecipes: [(recipe: FridgeRecipe, subtitleTag: String)] = {
+            if !aiRecipes.isEmpty {
+                return aiRecipes.map { ($0, "✨ AI Vision gợi ý từ ảnh") }
+            }
+            return localMatched.map { ($0.recipe, "Khớp \($0.matchCount)/\($0.recipe.requiredIngredients.count) nguyên liệu") }
+        }()
 
         VStack(spacing: 0) {
             toolHeader(
                 icon: "refrigerator.fill",
                 title: "Tủ Lạnh → Món Ngon",
-                subtitle: "Chọn nguyên liệu đang có · Gợi ý món Việt khớp \(Int(max(0, remainingCalories))) kcal còn lại",
+                subtitle: "Chụp ảnh nguyên liệu · AI Vision gợi ý món Việt khớp \(Int(max(0, remainingCalories))) kcal",
                 onClose: { dismiss() }
             )
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
+                    // 1. AI Vision Photo Capture Card
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Nguyên liệu hiện có trong bếp (\(selectedIngredients.count))")
-                            .font(.system(size: 14.5, weight: .bold))
+                        Text("Chụp ảnh nguyên liệu đang có trong bếp")
+                            .font(.system(size: 15, weight: .bold))
                             .foregroundColor(AppColors.textPrimary)
+                        Text("AI Vision nhận diện toàn bộ thịt, cá, trứng, rau củ trong ảnh rồi đề xuất 3 món Việt nấu ngay khớp mục tiêu hôm nay.")
+                            .font(.system(size: 12))
+                            .foregroundColor(AppColors.textSecondary)
 
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
-                            ForEach(FridgeChefEngine.availableIngredients, id: \.self) { ing in
-                                let active = selectedIngredients.contains(ing)
-                                Button {
-                                    if active { selectedIngredients.remove(ing) } else { selectedIngredients.insert(ing) }
-                                } label: {
-                                    Text(ing)
-                                        .font(.system(size: 12.5, weight: .semibold))
-                                        .foregroundColor(active ? .white : AppColors.textPrimary)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 9)
-                                        .background(active ? AnyView(brandGradient) : AnyView(Color(red: 0.94, green: 0.98, blue: 0.95)))
-                                        .clipShape(Capsule())
+                        if let preview = capturedPreview {
+                            Image(uiImage: preview)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(height: 155)
+                                .frame(maxWidth: .infinity)
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+
+                        HStack(spacing: 10) {
+                            Button {
+                                #if canImport(UIKit)
+                                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                                    showingCamera = true
+                                } else {
+                                    photoError = "Camera chỉ hoạt động trên iPhone thật. Hãy dùng nút Thư viện trên Simulator."
                                 }
-                                .buttonStyle(.plain)
+                                #endif
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "camera.fill")
+                                    Text("Chụp Nguyên Liệu")
+                                }
+                                .font(.system(size: 13.5, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(brandGradient)
+                                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                             }
+                            .buttonStyle(.plain)
+                            .disabled(isAnalyzingPhoto)
+
+                            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "photo.on.rectangle")
+                                    Text("Thư viện")
+                                }
+                                .font(.system(size: 13.5, weight: .bold))
+                                .foregroundColor(Color(red: 0.10, green: 0.50, blue: 0.30))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(Color(red: 0.91, green: 0.97, blue: 0.93))
+                                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                            }
+                            .disabled(isAnalyzingPhoto)
+                        }
+
+                        if isAnalyzingPhoto {
+                            HStack(spacing: 10) {
+                                ProgressView().tint(AppColors.primary)
+                                Text("AI Vision đang nhận diện nguyên liệu & lên công thức...")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(Color(red: 0.10, green: 0.54, blue: 0.32))
+                            }
+                            .padding(.top, 4)
+                        }
+
+                        if let photoError {
+                            Text(photoError)
+                                .font(.system(size: 12.5))
+                                .foregroundColor(.red)
+                        }
+
+                        if !aiDetectedIngredients.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("✨ AI nhận diện được (\(aiDetectedIngredients.count) nguyên liệu):")
+                                    .font(.system(size: 12.5, weight: .bold))
+                                    .foregroundColor(Color(red: 0.10, green: 0.52, blue: 0.30))
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 6) {
+                                        ForEach(aiDetectedIngredients, id: \.self) { ing in
+                                            Text(ing)
+                                                .font(.system(size: 11.5, weight: .semibold))
+                                                .foregroundColor(.white)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 5)
+                                                .background(brandGradient)
+                                                .clipShape(Capsule())
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(.top, 2)
                         }
                     }
                     .padding(16)
@@ -514,11 +600,54 @@ public struct FridgeChefView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1))
 
-                    Text("Công thức nấu ngay (\(matched.count) gợi ý)")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(AppColors.textPrimary)
+                    // 2. Quick Manual Ingredient Picker (fallback / offline)
+                    if aiRecipes.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Hoặc chọn nhanh nguyên liệu có sẵn (\(selectedIngredients.count))")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(AppColors.textPrimary)
 
-                    ForEach(matched, id: \.recipe.id) { pair in
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
+                                ForEach(FridgeChefEngine.availableIngredients, id: \.self) { ing in
+                                    let active = selectedIngredients.contains(ing)
+                                    Button {
+                                        if active { selectedIngredients.remove(ing) } else { selectedIngredients.insert(ing) }
+                                    } label: {
+                                        Text(ing)
+                                            .font(.system(size: 12.5, weight: .semibold))
+                                            .foregroundColor(active ? .white : AppColors.textPrimary)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 9)
+                                            .background(active ? AnyView(brandGradient) : AnyView(Color(red: 0.94, green: 0.98, blue: 0.95)))
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .padding(16)
+                        .background(Color.white.opacity(0.95))
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1))
+                    }
+
+                    HStack {
+                        Text(aiRecipes.isEmpty ? "Công thức gợi ý (\(displayRecipes.count))" : "✨ Công thức AI tạo riêng từ ảnh (\(displayRecipes.count))")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(AppColors.textPrimary)
+                        Spacer()
+                        if !aiRecipes.isEmpty {
+                            Button("Chọn tay") {
+                                aiRecipes = []
+                                aiDetectedIngredients = []
+                                capturedPreview = nil
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Color(red: 0.12, green: 0.54, blue: 0.32))
+                        }
+                    }
+
+                    ForEach(displayRecipes, id: \.recipe.id) { pair in
                         let r = pair.recipe
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -535,7 +664,7 @@ public struct FridgeChefView: View {
                                     .clipShape(Capsule())
                             }
 
-                            Text("⏱ \(r.cookMinutes) phút · Đạm \(Int(r.proteinGrams))g · Carb \(Int(r.carbGrams))g · Béo \(Int(r.fatGrams))g · Khớp \(pair.matchCount)/\(r.requiredIngredients.count) nguyên liệu")
+                            Text("⏱ \(r.cookMinutes) phút · Đạm \(Int(r.proteinGrams))g · Carb \(Int(r.carbGrams))g · Béo \(Int(r.fatGrams))g · \(pair.subtitleTag)")
                                 .font(.system(size: 12))
                                 .foregroundColor(AppColors.textSecondary)
 
@@ -576,6 +705,56 @@ public struct FridgeChefView: View {
             }
         }
         .background(botanicalSheetBackground)
+        #if canImport(UIKit)
+        .fullScreenCover(isPresented: $showingCamera) {
+            DirectCameraCaptureSheet { img in
+                Task { await analyzeFridgeImage(img) }
+            }
+            .ignoresSafeArea()
+        }
+        #endif
+        .onChange(of: selectedPhotoItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let img = UIImage(data: data) {
+                    await analyzeFridgeImage(img)
+                }
+            }
+        }
+    }
+
+    private func analyzeFridgeImage(_ image: UIImage) async {
+        // Resize down to max 720px for fast <1s upload to OpenRouter Vision
+        let maxDim: CGFloat = 720
+        let scale = min(1.0, maxDim / max(image.size.width, image.size.height))
+        let targetSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let renderer = UIGraphicsImageRenderer(size: targetSize)
+        let resized = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: targetSize)) }
+        guard let jpeg = resized.jpegData(compressionQuality: 0.72) else { return }
+
+        await MainActor.run {
+            self.capturedPreview = image
+            self.isAnalyzingPhoto = true
+            self.photoError = nil
+        }
+
+        let profile = healthGuard.profile
+        let result = await NutriLensAPIClient.shared.analyzeFridgePhotoWithAI(
+            jpegData: jpeg,
+            remainingCalories: remainingCalories,
+            healthGuardProfile: profile
+        )
+
+        await MainActor.run {
+            self.isAnalyzingPhoto = false
+            if result.isAIGenerated && !result.recipes.isEmpty {
+                self.aiDetectedIngredients = result.detectedIngredients
+                self.aiRecipes = result.recipes
+            } else {
+                self.photoError = "Chưa phân tích được ảnh lúc này (kiểm tra mạng hoặc chụp rõ nguyên liệu hơn)."
+            }
+        }
     }
 }
 
