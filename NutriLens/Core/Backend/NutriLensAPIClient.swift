@@ -804,4 +804,169 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         guard let req = try? makeRequest(path: "/api/v1/weights", body: JSONEncoder().encode(payload), bearerToken: bearerToken) else { return }
         _ = try? await session.data(for: req)
     }
+
+    // MARK: - 6. AI 7-Day Budget Meal Plan & Smart Grocery Generator (OpenRouter Live)
+
+    private struct AIBudgetPlanJSON: Decodable {
+        struct DayJSON: Decodable {
+            let day: String
+            let meals: [MealJSON]
+        }
+        struct MealJSON: Decodable {
+            let slot: String
+            let name: String
+            let vnd: Int
+            let calories: Int
+            let protein: Int
+            let carb: Int
+            let fat: Int
+        }
+        struct GroceryJSON: Decodable {
+            let name: String
+            let quantity: String
+            let category: String
+        }
+        let days: [DayJSON]
+        let groceries: [GroceryJSON]
+    }
+
+    public func generateAIBudgetMealPlan(
+        dailyBudgetVND: Int,
+        goal: BudgetDietGoal,
+        userNote: String,
+        healthGuardProfile: HealthGuardProfile
+    ) async -> (days: [BudgetDayPlan], groceries: [GroceryChecklistItem], isAIGenerated: Bool) {
+        let apiKey = privateOpenRouterAPIKey
+        guard !apiKey.isEmpty,
+              let url = URL(string: "https://openrouter.ai/api/v1/chat/completions") else {
+            let fallback = BudgetMealPlannerEngine.generateWeek(dailyBudgetVND: dailyBudgetVND, goal: goal)
+            return (fallback.days, fallback.groceries, false)
+        }
+
+        let condText = healthGuardProfile.conditions.map(\.title).joined(separator: ", ")
+        let allergenText = healthGuardProfile.allergens.map(\.title).joined(separator: ", ")
+        let extraNote = userNote.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let prompt = """
+        Bạn là chuyên gia dinh dưỡng Việt Nam. Hãy thiết kế THỰC ĐƠN 7 NGÀY món Việt thực tế kèm DANH SÁCH ĐI CHỢ gộp nguyên liệu.
+        Yêu cầu:
+        - Ngân sách tối đa mỗi ngày: \(dailyBudgetVND) VNĐ (tổng 3 bữa Sáng + Trưa + Tối mỗi ngày <= \(dailyBudgetVND) VNĐ).
+        - Mục tiêu: \(goal.title) (khoảng \(goal.targetCalories) kcal/ngày).
+        - Bệnh lý/chế độ cần tuân thủ: \(condText.isEmpty ? "Không có" : condText).
+        - Dị ứng tuyệt đối tránh: \(allergenText.isEmpty ? "Không có" : allergenText).
+        - Ghi chú riêng của người dùng: \(extraNote.isEmpty ? "Món Việt dễ nấu, đa dạng 7 ngày" : extraNote).
+
+        CHỈ TRẢ VỀ DUY NHẤT 1 JSON HỢP LỆ (không kèm giải thích hay markdown) theo đúng cấu trúc sau:
+        {
+          "days": [
+            {
+              "day": "Thứ 2",
+              "meals": [
+                {"slot": "Sáng", "name": "Tên món", "vnd": 25000, "calories": 400, "protein": 22, "carb": 50, "fat": 12},
+                {"slot": "Trưa", "name": "Tên món", "vnd": 40000, "calories": 550, "protein": 36, "carb": 62, "fat": 14},
+                {"slot": "Tối", "name": "Tên món", "vnd": 35000, "calories": 380, "protein": 30, "carb": 35, "fat": 10}
+              ]
+            }
+          ],
+          "groceries": [
+            {"name": "Ức gà phi lê", "quantity": "800g", "category": "protein"},
+            {"name": "Rau cải xanh", "quantity": "3 bó", "category": "vegetables"},
+            {"name": "Gạo lứt", "quantity": "1kg", "category": "carbs"},
+            {"name": "Nước mắm ít muối", "quantity": "1 chai", "category": "pantry"}
+          ]
+        }
+        Bắt buộc có đủ 7 ngày (Thứ 2 -> Chủ Nhật), mỗi ngày 3 bữa (Sáng, Trưa, Tối) và 10-16 mục groceries với category là 1 trong 4 giá trị: "protein", "vegetables", "carbs", "pantry".
+        """
+
+        let candidateModels = ["openrouter/free", "nvidia/nemotron-3.5-lightning:free"]
+        for modelId in candidateModels {
+            let bodyDict: [String: Any] = [
+                "model": modelId,
+                "reasoning": ["enabled": false],
+                "messages": [
+                    ["role": "system", "content": "You output strictly valid compact JSON in Vietnamese without markdown code fences."],
+                    ["role": "user", "content": prompt]
+                ],
+                "temperature": 0.7,
+                "max_tokens": 2200
+            ]
+            guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyDict) else { continue }
+
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 28
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+            request.setValue("https://nutrilens.app", forHTTPHeaderField: "HTTP-Referer")
+            request.setValue("NutriLens iOS", forHTTPHeaderField: "X-Title")
+            request.httpBody = bodyData
+
+            do {
+                let (data, response) = try await session.data(for: request)
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                      let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let choices = json["choices"] as? [[String: Any]],
+                      let msg = choices.first?["message"] as? [String: Any],
+                      var rawText = msg["content"] as? String else {
+                    continue
+                }
+
+                // Extract JSON block cleanly if surrounded by text or ```json fences
+                if let startIdx = rawText.firstIndex(of: "{"),
+                   let endIdx = rawText.lastIndex(of: "}") {
+                    rawText = String(rawText[startIdx...endIdx])
+                }
+
+                guard let jsonData = rawText.data(using: .utf8),
+                      let decoded = try? JSONDecoder().decode(AIBudgetPlanJSON.self, from: jsonData),
+                      !decoded.days.isEmpty else {
+                    continue
+                }
+
+                let mappedDays: [BudgetDayPlan] = decoded.days.enumerated().map { idx, d in
+                    BudgetDayPlan(
+                        id: idx + 1,
+                        dayLabel: d.day,
+                        meals: d.meals.map { m in
+                            BudgetDishOption(
+                                name: m.name,
+                                mealSlot: m.slot,
+                                estimatedVND: max(5000, m.vnd),
+                                calories: max(50, m.calories),
+                                proteinGrams: max(0, m.protein),
+                                carbGrams: max(0, m.carb),
+                                fatGrams: max(0, m.fat),
+                                ingredients: []
+                            )
+                        }
+                    )
+                }
+
+                let mappedGroceries: [GroceryChecklistItem] = decoded.groceries.map { g in
+                    let cat: GroceryCategory = {
+                        switch g.category.lowercased() {
+                        case "protein": return .protein
+                        case "vegetables", "veg": return .vegetables
+                        case "carbs", "carb": return .carbs
+                        default: return .pantry
+                        }
+                    }()
+                    return GroceryChecklistItem(
+                        id: "\(g.name)_\(g.quantity)",
+                        name: g.name,
+                        countSummary: g.quantity,
+                        category: cat,
+                        isChecked: false
+                    )
+                }
+
+                return (mappedDays, mappedGroceries, true)
+            } catch {
+                continue
+            }
+        }
+
+        let fallback = BudgetMealPlannerEngine.generateWeek(dailyBudgetVND: dailyBudgetVND, goal: goal)
+        return (fallback.days, fallback.groceries, false)
+    }
 }

@@ -352,14 +352,18 @@ public enum BudgetMealPlannerEngine {
 
 public struct BudgetMealPlanAndGroceryView: View {
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var healthGuard = HealthGuardStore.shared
     public var onLogDish: ((BudgetDishOption) -> Void)?
 
     @State private var dailyBudget: Double = 100_000
     @State private var selectedGoal: BudgetDietGoal = .fatLoss
+    @State private var userNote: String = ""
     @State private var selectedTab: Int = 0
     @State private var selectedDayIndex: Int = 0
     @State private var days: [BudgetDayPlan] = []
     @State private var groceries: [GroceryChecklistItem] = []
+    @State private var isGeneratingAI: Bool = false
+    @State private var isAIGenerated: Bool = false
 
     private let brandGradient = LinearGradient(
         colors: [Color(red: 0.22, green: 0.72, blue: 0.44), Color(red: 0.10, green: 0.58, blue: 0.34)],
@@ -377,17 +381,17 @@ public struct BudgetMealPlanAndGroceryView: View {
             HStack(spacing: 10) {
                 ZStack {
                     Circle().fill(brandGradient).frame(width: 38, height: 38)
-                    Image(systemName: "cart.fill.badge.plus")
+                    Image(systemName: "sparkles")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor(.white)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Thực Đơn 7 Ngày & Đi Chợ")
+                    Text("AI Thực Đơn 7 Ngày & Đi Chợ")
                         .font(.system(size: 18.5, weight: .bold, design: .rounded))
                         .foregroundColor(AppColors.textPrimary)
-                    Text("Tối ưu theo ngân sách VNĐ & gom nguyên liệu tự động")
+                    Text(isAIGenerated ? "✨ Đã tạo trực tiếp bởi AI · Khớp Health Guard" : "Thiết kế thực đơn theo ngân sách VNĐ bằng AI")
                         .font(.system(size: 11.5))
-                        .foregroundColor(AppColors.textSecondary)
+                        .foregroundColor(isAIGenerated ? Color(red: 0.10, green: 0.56, blue: 0.34) : AppColors.textSecondary)
                 }
                 Spacer()
                 Button { dismiss() } label: {
@@ -418,7 +422,7 @@ public struct BudgetMealPlanAndGroceryView: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 14) {
-                    // Budget & Goal Control Card
+                    // Budget, Goal & AI Prompt Card
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text("Ngân sách mỗi ngày")
@@ -430,16 +434,14 @@ public struct BudgetMealPlanAndGroceryView: View {
                                 .foregroundColor(Color(red: 0.10, green: 0.56, blue: 0.33))
                         }
 
-                        Slider(value: $dailyBudget, in: 70_000...180_000, step: 10_000)
+                        Slider(value: $dailyBudget, in: 70_000...250_000, step: 10_000)
                             .tint(Color(red: 0.14, green: 0.64, blue: 0.38))
-                            .onChange(of: dailyBudget) { _, _ in regenerate() }
 
                         HStack(spacing: 8) {
                             ForEach(BudgetDietGoal.allCases) { g in
                                 let active = selectedGoal == g
                                 Button {
                                     selectedGoal = g
-                                    regenerate()
                                 } label: {
                                     Text(g.title)
                                         .font(.system(size: 12.5, weight: .bold))
@@ -453,10 +455,44 @@ public struct BudgetMealPlanAndGroceryView: View {
                             }
                         }
 
-                        let weekTotal = days.reduce(0) { $0 + $1.totalVND }
-                        Text("Tổng dự kiến cả tuần: \(BudgetMealPlannerEngine.formatVND(weekTotal)) · Trung bình \(BudgetMealPlannerEngine.formatVND(weekTotal / max(1, days.count)))/ngày")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(AppColors.textSecondary)
+                        TextField("Yêu cầu riêng cho AI (vd: thích cá, không cay, nấu nhanh 15p)...", text: $userNote)
+                            .font(.system(size: 13))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(Color(red: 0.96, green: 0.985, blue: 0.97))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color(red: 0.85, green: 0.92, blue: 0.88), lineWidth: 1))
+
+                        Button {
+                            #if canImport(UIKit)
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            #endif
+                            generateWithAI()
+                        } label: {
+                            HStack(spacing: 8) {
+                                if isGeneratingAI {
+                                    ProgressView().tint(.white)
+                                } else {
+                                    Image(systemName: "sparkles")
+                                }
+                                Text(isGeneratingAI ? "AI đang thiết kế thực đơn 7 ngày..." : "Tạo Thực Đơn 7 Ngày Bằng AI")
+                            }
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(brandGradient)
+                            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                            .shadow(color: Color(red: 0.10, green: 0.58, blue: 0.34).opacity(0.25), radius: 8, x: 0, y: 4)
+                        }
+                        .disabled(isGeneratingAI)
+
+                        if !days.isEmpty {
+                            let weekTotal = days.reduce(0) { $0 + $1.totalVND }
+                            Text("Tổng dự kiến cả tuần: \(BudgetMealPlannerEngine.formatVND(weekTotal)) · TB \(BudgetMealPlannerEngine.formatVND(weekTotal / max(1, days.count)))/ngày")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(AppColors.textSecondary)
+                        }
                     }
                     .padding(16)
                     .background(Color.white.opacity(0.95))
@@ -481,7 +517,9 @@ public struct BudgetMealPlanAndGroceryView: View {
             .ignoresSafeArea()
         }
         .onAppear {
-            if days.isEmpty { regenerate() }
+            if days.isEmpty {
+                generateWithAI()
+            }
         }
     }
 
@@ -644,9 +682,27 @@ public struct BudgetMealPlanAndGroceryView: View {
         }
     }
 
-    private func regenerate() {
-        let result = BudgetMealPlannerEngine.generateWeek(dailyBudgetVND: Int(dailyBudget), goal: selectedGoal)
-        days = result.days
-        groceries = result.groceries
+    private func generateWithAI() {
+        isGeneratingAI = true
+        let budget = Int(dailyBudget)
+        let goal = selectedGoal
+        let note = userNote
+        let profile = healthGuard.profile
+
+        Task {
+            let result = await NutriLensAPIClient.shared.generateAIBudgetMealPlan(
+                dailyBudgetVND: budget,
+                goal: goal,
+                userNote: note,
+                healthGuardProfile: profile
+            )
+            await MainActor.run {
+                self.days = result.days
+                self.groceries = result.groceries
+                self.isAIGenerated = result.isAIGenerated
+                self.selectedDayIndex = 0
+                self.isGeneratingAI = false
+            }
+        }
     }
 }
