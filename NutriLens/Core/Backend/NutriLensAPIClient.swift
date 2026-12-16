@@ -824,23 +824,38 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         let allergenText = healthGuardProfile.allergens.map(\.title).joined(separator: ", ")
         let extraNote = userNote.trimmingCharacters(in: .whitespacesAndNewlines)
 
+        let minDaily = Int(Double(dailyBudgetVND) * 0.85)
+        let exB = (Int(Double(dailyBudgetVND) * 0.25) / 1000) * 1000
+        let exL = (Int(Double(dailyBudgetVND) * 0.40) / 1000) * 1000
+        let exD = max(15000, dailyBudgetVND - exB - exL)
+        let budgetTierHint: String = {
+            if dailyBudgetVND >= 180_000 {
+                return "Mức ngân sách CAO CẤP (\(dailyBudgetVND)đ/ngày): ưu tiên nguyên liệu chất lượng cao như cá hồi áp chảo, bò thăn/bít tết, tôm sú, hải sản tươi, bơ, hạt dinh dưỡng, sữa chua Hy Lạp, trái cây tươi. TUYỆT ĐỐI KHÔNG ra thực đơn rẻ tiền 100k."
+            } else if dailyBudgetVND >= 120_000 {
+                return "Mức ngân sách KHÁ (\(dailyBudgetVND)đ/ngày): kết hợp thịt bò, cá thu/diêu hồng, tôm, ức gà, rau xanh đa dạng và trái cây tráng miệng."
+            } else {
+                return "Mức ngân sách TIẾT KIỆM (\(dailyBudgetVND)đ/ngày): ưu tiên trứng, đậu hũ, ức gà, thịt heo nạc, rau theo mùa ngon bổ rẻ."
+            }
+        }()
+
         let prompt = """
         Thiết kế thực đơn 7 ngày món Việt (Thứ 2 đến Chủ Nhật, mỗi ngày 3 bữa Sáng/Trưa/Tối) + 10 mục đi chợ.
-        - Ngân sách tối đa mỗi ngày: \(dailyBudgetVND) VNĐ.
+        - NGÂN SÁCH BẮT BUỘC MỖI NGÀY: tổng tiền 3 bữa Sáng + Trưa + Tối PHẢI NẰM TRONG KHOẢNG \(minDaily) VNĐ đến \(dailyBudgetVND) VNĐ.
+        - \(budgetTierHint)
         - Mục tiêu: \(goal.title) (~\(goal.targetCalories) kcal/ngày).
         - Bệnh lý/chế độ: \(condText.isEmpty ? "Không" : condText).
         - Dị ứng cần tránh: \(allergenText.isEmpty ? "Không" : allergenText).
-        - Ghi chú riêng: \(extraNote.isEmpty ? "Món Việt dễ nấu, đa dạng" : extraNote).
+        - Ghi chú riêng: \(extraNote.isEmpty ? "Món Việt ngon, đa dạng 7 ngày không trùng lặp" : extraNote).
 
         CHỈ TRẢ VỀ CÁC DÒNG NGẮN THEO ĐÚNG ĐỊNH DẠNG (không giải thích, không markdown):
-        D|Thứ 2|Sáng|Tên món|25000|400|20|48|12
-        D|Thứ 2|Trưa|Tên món|40000|540|36|60|14
-        D|Thứ 2|Tối|Tên món|35000|360|28|35|10
-        (Đủ 21 dòng D cho 7 ngày Thứ 2 -> Chủ Nhật)
-        G|protein|Ức gà phi lê|800g
-        G|vegetables|Rau cải xanh|3 bó
-        G|carbs|Gạo lứt|1kg
-        G|pantry|Nước mắm ít muối|1 chai
+        D|Thứ 2|Sáng|Tên món|\(exB)|420|22|48|12
+        D|Thứ 2|Trưa|Tên món|\(exL)|560|38|58|15
+        D|Thứ 2|Tối|Tên món|\(exD)|410|32|34|12
+        (Đủ 21 dòng D cho 7 ngày Thứ 2 -> Chủ Nhật, giá mỗi bữa phải tương xứng với ngân sách \(dailyBudgetVND) VNĐ/ngày)
+        G|protein|Tên nguyên liệu đạm|800g
+        G|vegetables|Tên rau củ|3 bó
+        G|carbs|Tên tinh bột|1kg
+        G|pantry|Tên gia vị|1 chai
         (10 dòng G với loại: protein, vegetables, carbs, pantry)
         """
 
