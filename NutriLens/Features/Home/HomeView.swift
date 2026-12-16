@@ -2759,59 +2759,24 @@ private struct DraggableRadialSmartToolsMenu: View {
         let id: RadialAction
         let icon: String
         let label: String
-        let gradient: [Color]
         let badge: String?
     }
 
+    private let botanicalEmerald = Color(red: 0.11, green: 0.56, blue: 0.34)
+    private let botanicalDeep = Color(red: 0.08, green: 0.42, blue: 0.25)
+
     private var items: [RadialToolItem] {
         [
-            RadialToolItem(
-                id: .coach,
-                icon: "bubble.left.and.text.bubble.right.fill",
-                label: "Trợ lý AI",
-                gradient: [Color(red: 0.25, green: 0.80, blue: 0.50), Color(red: 0.08, green: 0.56, blue: 0.34)],
-                badge: nil
-            ),
-            RadialToolItem(
-                id: .tool(.barcode),
-                icon: "barcode.viewfinder",
-                label: "Mã vạch",
-                gradient: [Color(red: 0.14, green: 0.72, blue: 0.62), Color(red: 0.06, green: 0.50, blue: 0.45)],
-                badge: nil
-            ),
-            RadialToolItem(
-                id: .tool(.menuScanner),
-                icon: "menucard.fill",
-                label: "Thực đơn",
-                gradient: [Color(red: 0.22, green: 0.74, blue: 0.38), Color(red: 0.10, green: 0.52, blue: 0.26)],
-                badge: nil
-            ),
-            RadialToolItem(
-                id: .tool(.voiceLog),
-                icon: "waveform",
-                label: "Giọng nói",
-                gradient: [Color(red: 0.22, green: 0.66, blue: 0.92), Color(red: 0.10, green: 0.46, blue: 0.78)],
-                badge: nil
-            ),
-            RadialToolItem(
-                id: .tool(.fridgeChef),
-                icon: "refrigerator.fill",
-                label: "Tủ lạnh",
-                gradient: [Color(red: 0.96, green: 0.64, blue: 0.20), Color(red: 0.84, green: 0.44, blue: 0.10)],
-                badge: nil
-            ),
-            RadialToolItem(
-                id: .tool(.foodCompare),
-                icon: "arrow.left.arrow.right",
-                label: "So sánh",
-                gradient: [Color(red: 0.56, green: 0.44, blue: 0.92), Color(red: 0.38, green: 0.28, blue: 0.76)],
-                badge: nil
-            ),
+            RadialToolItem(id: .coach, icon: "bubble.left.and.bubble.right.fill", label: "Trợ lý AI", badge: nil),
+            RadialToolItem(id: .tool(.barcode), icon: "barcode.viewfinder", label: "Mã vạch", badge: nil),
+            RadialToolItem(id: .tool(.menuScanner), icon: "menucard", label: "Thực đơn", badge: nil),
+            RadialToolItem(id: .tool(.voiceLog), icon: "mic.fill", label: "Giọng nói", badge: nil),
+            RadialToolItem(id: .tool(.fridgeChef), icon: "refrigerator", label: "Tủ lạnh", badge: nil),
+            RadialToolItem(id: .tool(.foodCompare), icon: "arrow.left.arrow.right", label: "So sánh", badge: nil),
             RadialToolItem(
                 id: .tool(.healthGuard),
-                icon: "shield.lefthalf.filled.badge.checkmark",
+                icon: "shield.lefthalf.filled",
                 label: "Health Guard",
-                gradient: [Color(red: 0.94, green: 0.34, blue: 0.38), Color(red: 0.76, green: 0.16, blue: 0.22)],
                 badge: activeHealthGuardFilters > 0 ? "\(activeHealthGuardFilters)" : nil
             )
         ]
@@ -2819,18 +2784,18 @@ private struct DraggableRadialSmartToolsMenu: View {
 
     var body: some View {
         GeometryReader { geo in
-            let defaultPos = CGPoint(x: geo.size.width - 42, y: geo.size.height - 114)
+            let defaultPos = CGPoint(x: geo.size.width - 38, y: geo.size.height - 114)
             let collapsedPos = position ?? defaultPos
             let expandedCenter = CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.54)
             let activeCenter = isExpanded ? expandedCenter : collapsedPos
-            let orbitRadius: CGFloat = 124
+            let orbitRadius: CGFloat = 122
 
             ZStack {
-                // Frosted Dimmed Backdrop when Radial Wheel is open
+                // Airy Frosted Glass Backdrop when Radial Menu is open
                 if isExpanded {
                     Rectangle()
                         .fill(.ultraThinMaterial)
-                        .overlay(Color.black.opacity(0.22))
+                        .overlay(Color(red: 0.94, green: 0.98, blue: 0.96).opacity(0.35))
                         .ignoresSafeArea()
                         .transition(.opacity)
                         .onTapGesture {
@@ -2838,28 +2803,16 @@ private struct DraggableRadialSmartToolsMenu: View {
                         }
                 }
 
-                // Soft Glassmorphic Orbit Ring
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(0.14))
-                        .frame(width: orbitRadius * 2 + 28, height: orbitRadius * 2 + 28)
-                    Circle()
-                        .stroke(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.75), Color(red: 0.25, green: 0.80, blue: 0.50).opacity(0.35)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1.4
-                        )
-                        .frame(width: orbitRadius * 2, height: orbitRadius * 2)
-                }
-                .scaleEffect(isExpanded ? 1.0 : 0.12)
-                .opacity(isExpanded ? 1.0 : 0.0)
-                .position(activeCenter)
-                .allowsHitTesting(false)
+                // Minimal Hairline Orbit Circle
+                Circle()
+                    .stroke(botanicalEmerald.opacity(0.18), lineWidth: 1)
+                    .frame(width: orbitRadius * 2, height: orbitRadius * 2)
+                    .scaleEffect(isExpanded ? 1.0 : 0.15)
+                    .opacity(isExpanded ? 1.0 : 0.0)
+                    .position(activeCenter)
+                    .allowsHitTesting(false)
 
-                // 7 Rotating Radial Satellite Buttons (including Chat AI at 12 o'clock)
+                // 7 Cohesive Fresh Botanical White Circular Satellite Buttons
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     let baseAngle = (-90.0 + Double(index) * (360.0 / Double(items.count))) * .pi / 180.0
                     let targetX = activeCenter.x + (isExpanded ? CGFloat(cos(baseAngle)) * orbitRadius : 0)
@@ -2867,10 +2820,10 @@ private struct DraggableRadialSmartToolsMenu: View {
 
                     Button {
                         #if canImport(UIKit)
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         #endif
                         toggleExpanded(false)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                             switch item.id {
                             case .coach:
                                 onOpenNutriCoach()
@@ -2883,119 +2836,82 @@ private struct DraggableRadialSmartToolsMenu: View {
                             ZStack(alignment: .topTrailing) {
                                 Circle()
                                     .fill(Color.white)
-                                    .frame(width: 54, height: 54)
-                                    .shadow(color: (item.gradient.last ?? .black).opacity(0.28), radius: 10, x: 0, y: 5)
-
-                                Circle()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: item.gradient,
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
-                                    .frame(width: 46, height: 46)
+                                    .frame(width: 52, height: 52)
                                     .overlay(
                                         Circle()
-                                            .stroke(Color.white.opacity(0.35), lineWidth: 1)
+                                            .stroke(Color(red: 0.86, green: 0.93, blue: 0.89), lineWidth: 1)
                                     )
+                                    .shadow(color: Color.black.opacity(0.08), radius: 10, x: 0, y: 4)
                                     .overlay(
                                         Image(systemName: item.icon)
-                                            .font(.system(size: 18, weight: .bold))
-                                            .foregroundColor(.white)
+                                            .font(.system(size: 19, weight: .semibold))
+                                            .foregroundColor(botanicalEmerald)
                                     )
-                                    .frame(width: 54, height: 54)
 
                                 if let badge = item.badge {
                                     Text(badge)
-                                        .font(.system(size: 10, weight: .heavy))
+                                        .font(.system(size: 10, weight: .bold))
                                         .foregroundColor(.white)
-                                        .padding(.horizontal, 5.5)
-                                        .padding(.vertical, 2)
-                                        .background(Color(red: 0.86, green: 0.18, blue: 0.22))
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1.5)
+                                        .background(Color(red: 0.86, green: 0.24, blue: 0.26))
                                         .clipShape(Capsule())
                                         .overlay(Capsule().stroke(Color.white, lineWidth: 1.5))
-                                        .offset(x: 4, y: -4)
+                                        .offset(x: 3, y: -3)
                                 }
                             }
 
                             Text(item.label)
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundColor(AppColors.textPrimary)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(botanicalDeep)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
-                                .background(.ultraThinMaterial)
-                                .background(Color.white.opacity(0.75))
+                                .background(Color.white.opacity(0.94))
                                 .clipShape(Capsule())
-                                .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
+                                .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
                         }
                     }
                     .buttonStyle(.plain)
-                    .scaleEffect(isExpanded ? 1.0 : 0.1)
-                    .rotationEffect(.degrees(isExpanded ? 0 : -110))
+                    .scaleEffect(isExpanded ? 1.0 : 0.15)
+                    .rotationEffect(.degrees(isExpanded ? 0 : -90))
                     .opacity(isExpanded ? 1.0 : 0.0)
                     .position(x: targetX, y: targetY)
                     .allowsHitTesting(isExpanded)
                     .animation(
-                        .spring(response: 0.44, dampingFraction: 0.72)
-                            .delay(isExpanded ? Double(index) * 0.028 : Double(items.count - index) * 0.014),
+                        .spring(response: 0.40, dampingFraction: 0.76)
+                            .delay(isExpanded ? Double(index) * 0.025 : Double(items.count - index) * 0.012),
                         value: isExpanded
                     )
                 }
 
-                // Center Jewel-Like Botanical Hub Button
+                // Minimal Apple-Clean Center Floating Button
                 ZStack {
-                    // Subtle outer ambient halo
                     Circle()
-                        .fill(Color(red: 0.18, green: 0.74, blue: 0.44).opacity(isExpanded ? 0.22 : 0.16))
-                        .frame(width: 68, height: 68)
-                        .scaleEffect(isDragging ? 1.12 : 1.0)
-
-                    // Crisp glassmorphic rim
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: 60, height: 60)
-                        .shadow(color: Color(red: 0.08, green: 0.52, blue: 0.30).opacity(isDragging || isExpanded ? 0.38 : 0.28), radius: isDragging ? 16 : 11, x: 0, y: isDragging ? 8 : 5)
-
-                    // Rich 3-stop botanical emerald sphere
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.28, green: 0.82, blue: 0.52),
-                                    Color(red: 0.12, green: 0.65, blue: 0.38),
-                                    Color(red: 0.06, green: 0.48, blue: 0.28)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 54, height: 54)
+                        .fill(isExpanded ? botanicalEmerald : Color.white)
+                        .frame(width: 52, height: 52)
                         .overlay(
-                            // Soft top-left specular gloss
                             Circle()
-                                .fill(
-                                    RadialGradient(
-                                        colors: [Color.white.opacity(0.36), Color.clear],
-                                        center: UnitPoint(x: 0.30, y: 0.25),
-                                        startRadius: 2,
-                                        endRadius: 26
-                                    )
+                                .stroke(
+                                    isExpanded ? Color.clear : Color(red: 0.82, green: 0.91, blue: 0.86),
+                                    lineWidth: 1.2
                                 )
                         )
-                        .overlay(
-                            Circle()
-                                .stroke(Color.white.opacity(0.42), lineWidth: 1.2)
+                        .shadow(
+                            color: isExpanded
+                                ? botanicalEmerald.opacity(0.30)
+                                : Color.black.opacity(isDragging ? 0.16 : 0.10),
+                            radius: isDragging ? 14 : 10,
+                            x: 0,
+                            y: isDragging ? 6 : 4
                         )
 
-                    Image(systemName: isExpanded ? "xmark" : "sparkles")
-                        .font(.system(size: isExpanded ? 19 : 22, weight: .bold))
-                        .foregroundColor(.white)
-                        .shadow(color: Color.black.opacity(0.18), radius: 2, x: 0, y: 1)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    Image(systemName: "plus")
+                        .font(.system(size: 21, weight: .semibold))
+                        .foregroundColor(isExpanded ? .white : botanicalEmerald)
+                        .rotationEffect(.degrees(isExpanded ? 45 : 0))
                 }
                 .contentShape(Circle())
-                .scaleEffect(isDragging ? 1.08 : (isExpanded ? 1.06 : 1.0))
+                .scaleEffect(isDragging ? 1.06 : 1.0)
                 .onTapGesture {
                     toggleExpanded(!isExpanded)
                 }
@@ -3004,22 +2920,22 @@ private struct DraggableRadialSmartToolsMenu: View {
                         .onChanged { value in
                             guard !isExpanded else { return }
                             isDragging = true
-                            let clampedX = min(max(36, value.location.x), geo.size.width - 36)
+                            let clampedX = min(max(34, value.location.x), geo.size.width - 34)
                             let clampedY = min(max(92, value.location.y), geo.size.height - 104)
                             position = CGPoint(x: clampedX, y: clampedY)
                         }
                         .onEnded { value in
                             guard !isExpanded else { return }
                             isDragging = false
-                            let snapX: CGFloat = value.location.x < geo.size.width / 2 ? 42 : geo.size.width - 42
+                            let snapX: CGFloat = value.location.x < geo.size.width / 2 ? 38 : geo.size.width - 38
                             let clampedY = min(max(92, value.location.y), geo.size.height - 104)
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.74)) {
                                 position = CGPoint(x: snapX, y: clampedY)
                             }
                         }
                 )
                 .position(activeCenter)
-                .animation(.spring(response: 0.40, dampingFraction: 0.76), value: isExpanded)
+                .animation(.spring(response: 0.38, dampingFraction: 0.78), value: isExpanded)
                 .accessibilityLabel("Mở vòng tròn trợ lý và công cụ thông minh")
             }
         }
@@ -3030,7 +2946,7 @@ private struct DraggableRadialSmartToolsMenu: View {
         #if canImport(UIKit)
         UIImpactFeedbackGenerator(style: expand ? .medium : .light).impactOccurred()
         #endif
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.74)) {
+        withAnimation(.spring(response: 0.40, dampingFraction: 0.76)) {
             isExpanded = expand
         }
     }
