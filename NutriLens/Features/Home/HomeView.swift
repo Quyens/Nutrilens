@@ -2784,7 +2784,7 @@ private struct DraggableRadialSmartToolsMenu: View {
 
     var body: some View {
         GeometryReader { geo in
-            let defaultPos = CGPoint(x: geo.size.width - 66, y: geo.size.height - 114)
+            let defaultPos = CGPoint(x: geo.size.width - 42, y: geo.size.height - 114)
             let collapsedPos = position ?? defaultPos
             let expandedCenter = CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.54)
             let activeCenter = isExpanded ? expandedCenter : collapsedPos
@@ -2884,62 +2884,54 @@ private struct DraggableRadialSmartToolsMenu: View {
                     )
                 }
 
-                // Sleek Compact Pill Trigger ("✨ Công cụ") -> Morphs into Emerald Close Circle
+                // Liquid Glass Frosted Circle (Icon-only, exact reference aesthetic)
                 ZStack {
-                    if isExpanded {
-                        Circle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color(red: 0.22, green: 0.72, blue: 0.44),
-                                        Color(red: 0.10, green: 0.56, blue: 0.34)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .frame(width: 54, height: 54)
-                            .overlay(Circle().stroke(Color.white, lineWidth: 2))
-                            .shadow(color: botanicalEmerald.opacity(0.32), radius: 12, x: 0, y: 5)
-
-                        Image(systemName: "xmark")
-                            .font(.system(size: 19, weight: .bold))
-                            .foregroundColor(.white)
-                    } else {
-                        HStack(spacing: 6) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 13.5, weight: .bold))
-                            Text("Công cụ")
-                                .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                        }
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 15)
-                        .padding(.vertical, 10)
-                        .background(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.22, green: 0.72, blue: 0.44),
-                                    Color(red: 0.10, green: 0.58, blue: 0.34)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .clipShape(Capsule())
+                    Circle()
+                        .fill(.ultraThinMaterial)
                         .overlay(
-                            Capsule()
-                                .stroke(Color.white.opacity(0.92), lineWidth: 1.5)
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            Color.white.opacity(0.42),
+                                            Color.white.opacity(0.14),
+                                            Color(red: 0.88, green: 0.96, blue: 0.91).opacity(0.22)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
                         )
+                        .overlay(
+                            Circle()
+                                .stroke(
+                                    LinearGradient(
+                                        colors: [
+                                            Color.white.opacity(0.95),
+                                            Color.white.opacity(0.30),
+                                            Color.white.opacity(0.70)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    lineWidth: 1.4
+                                )
+                        )
+                        .frame(width: 54, height: 54)
                         .shadow(
-                            color: botanicalEmerald.opacity(isDragging ? 0.38 : 0.28),
-                            radius: isDragging ? 14 : 9,
+                            color: Color(red: 0.08, green: 0.36, blue: 0.22).opacity(isDragging ? 0.22 : 0.14),
+                            radius: isDragging ? 14 : 10,
                             x: 0,
                             y: isDragging ? 6 : 4
                         )
-                    }
+
+                    Image(systemName: isExpanded ? "xmark" : "sparkles")
+                        .font(.system(size: isExpanded ? 18 : 22, weight: .semibold))
+                        .foregroundColor(Color(red: 0.14, green: 0.50, blue: 0.30))
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 }
-                .contentShape(Capsule())
-                .scaleEffect(isDragging ? 1.05 : 1.0)
+                .contentShape(Circle())
+                .scaleEffect(isDragging ? 1.06 : 1.0)
                 .onTapGesture {
                     toggleExpanded(!isExpanded)
                 }
@@ -2948,14 +2940,14 @@ private struct DraggableRadialSmartToolsMenu: View {
                         .onChanged { value in
                             guard !isExpanded else { return }
                             isDragging = true
-                            let clampedX = min(max(62, value.location.x), geo.size.width - 62)
+                            let clampedX = min(max(36, value.location.x), geo.size.width - 36)
                             let clampedY = min(max(92, value.location.y), geo.size.height - 104)
                             position = CGPoint(x: clampedX, y: clampedY)
                         }
                         .onEnded { value in
                             guard !isExpanded else { return }
                             isDragging = false
-                            let snapX: CGFloat = value.location.x < geo.size.width / 2 ? 66 : geo.size.width - 66
+                            let snapX: CGFloat = value.location.x < geo.size.width / 2 ? 42 : geo.size.width - 42
                             let clampedY = min(max(92, value.location.y), geo.size.height - 104)
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.74)) {
                                 position = CGPoint(x: snapX, y: clampedY)
