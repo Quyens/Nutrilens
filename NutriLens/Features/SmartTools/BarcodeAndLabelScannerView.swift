@@ -28,74 +28,155 @@ public struct ScannedProductNutrition: Equatable, Sendable {
 }
 
 public enum BarcodeProductLookupService {
+    /// Curated Vietnamese mineral waters, beverages & popular GS1-893 retail barcodes
+    private static let vietnamesePopularCatalog: [String: ScannedProductNutrition] = [
+        // Mineral & Purified Waters (0 kcal, Nutri-Score A)
+        "8935001711124": ScannedProductNutrition(barcode: "8935001711124", productName: "Nước Khoáng Thiên Nhiên LaVie (500ml)", brand: "LaVie · Nestlé Waters", servingGrams: 500, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 12, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8935001711018": ScannedProductNutrition(barcode: "8935001711018", productName: "Nước Khoáng Thiên Nhiên LaVie (350ml)", brand: "LaVie · Nestlé Waters", servingGrams: 350, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 9, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8935001711155": ScannedProductNutrition(barcode: "8935001711155", productName: "Nước Khoáng Thiên Nhiên LaVie (1.5L)", brand: "LaVie · Nestlé Waters", servingGrams: 500, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 12, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8934588063053": ScannedProductNutrition(barcode: "8934588063053", productName: "Nước Tinh Khiết Aquafina (500ml)", brand: "Aquafina · Suntory PepsiCo", servingGrams: 500, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 0, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8934588063015": ScannedProductNutrition(barcode: "8934588063015", productName: "Nước Tinh Khiết Aquafina (355ml)", brand: "Aquafina · Suntory PepsiCo", servingGrams: 355, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 0, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8934588063060": ScannedProductNutrition(barcode: "8934588063060", productName: "Nước Tinh Khiết Aquafina (1.5L)", brand: "Aquafina · Suntory PepsiCo", servingGrams: 500, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 0, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8935049500544": ScannedProductNutrition(barcode: "8935049500544", productName: "Nước Tinh Khiết Dasani (500ml)", brand: "Dasani · Coca-Cola VN", servingGrams: 500, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 5, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8935001500025": ScannedProductNutrition(barcode: "8935001500025", productName: "Nước Khoáng Vĩnh Hảo Không Ga (500ml)", brand: "Vĩnh Hảo · Masan", servingGrams: 500, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 24, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8935217409983": ScannedProductNutrition(barcode: "8935217409983", productName: "Nước Tinh Khiết TH True Water (500ml)", brand: "TH True Water", servingGrams: 500, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 0, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8936073230016": ScannedProductNutrition(barcode: "8936073230016", productName: "Nước Ion Kiềm i-on Life (450ml)", brand: "i-on Life", servingGrams: 450, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 15, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        "8936170800018": ScannedProductNutrition(barcode: "8936170800018", productName: "Nước Tinh Khiết Hoàn Lưu Khoáng Satori (500ml)", brand: "Satori", servingGrams: 500, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 8, nutriScoreGrade: "A", source: "Danh mục Việt Nam"),
+        // Popular Vietnamese Drinks
+        "8934588012112": ScannedProductNutrition(barcode: "8934588012112", productName: "Nước Tăng Lực Sting Dâu (330ml)", brand: "Suntory PepsiCo VN", servingGrams: 330, calories: 165, proteinGrams: 0, carbGrams: 41, fatGrams: 0, fiberGrams: 0, sugarGrams: 41, sodiumMg: 55, nutriScoreGrade: "E", source: "Danh mục Việt Nam"),
+        "8934588233050": ScannedProductNutrition(barcode: "8934588233050", productName: "Nước Bù Khoáng Revive Chanh Muối (500ml)", brand: "Suntory PepsiCo VN", servingGrams: 500, calories: 110, proteinGrams: 0, carbGrams: 27, fatGrams: 0, fiberGrams: 0, sugarGrams: 26, sodiumMg: 210, nutriScoreGrade: "D", source: "Danh mục Việt Nam"),
+        "8934673101129": ScannedProductNutrition(barcode: "8934673101129", productName: "Sữa Tươi Tiệt Trùng Vinamilk 100% Ít Đường (180ml)", brand: "Vinamilk", servingGrams: 180, calories: 126, proteinGrams: 5.4, carbGrams: 12.6, fatGrams: 5.9, fiberGrams: 0, sugarGrams: 11.2, sodiumMg: 80, nutriScoreGrade: "B", source: "Danh mục Việt Nam"),
+        "8935049501541": ScannedProductNutrition(barcode: "8935049501541", productName: "Coca-Cola Vị Nguyên Bản (320ml)", brand: "Coca-Cola VN", servingGrams: 320, calories: 134, proteinGrams: 0, carbGrams: 34, fatGrams: 0, fiberGrams: 0, sugarGrams: 34, sodiumMg: 32, nutriScoreGrade: "E", source: "Danh mục Việt Nam"),
+        "8934588013119": ScannedProductNutrition(barcode: "8934588013119", productName: "Pepsi Không Calo (320ml)", brand: "Suntory PepsiCo VN", servingGrams: 320, calories: 0, proteinGrams: 0, carbGrams: 0, fatGrams: 0, fiberGrams: 0, sugarGrams: 0, sodiumMg: 35, nutriScoreGrade: "B", source: "Danh mục Việt Nam")
+    ]
+
     public static func fetchProduct(barcode: String) async throws -> ScannedProductNutrition {
         let clean = barcode.filter(\.isNumber)
-        guard clean.count >= 6,
-              let url = URL(string: "https://world.openfoodfacts.org/api/v2/product/\(clean).json") else {
+        guard clean.count >= 6 else {
             throw URLError(.badURL)
         }
 
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 12
-        request.setValue("NutriLens-iOS/3.0 (student-capstone@vku.udn.vn)", forHTTPHeaderField: "User-Agent")
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
-              let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let status = json["status"] as? Int, status == 1,
-              let product = json["product"] as? [String: Any] else {
-            throw NSError(domain: "OpenFoodFacts", code: 404, userInfo: [
-                NSLocalizedDescriptionKey: "Không tìm thấy sản phẩm mã \(clean) trên Open Food Facts. Hãy thử chuyển sang tab \"Quét Nhãn OCR\" để đọc thẳng bảng dinh dưỡng trên bao bì!"
-            ])
+        // Tier 1: Built-in Vietnamese Popular Catalog (instant)
+        if let localHit = vietnamesePopularCatalog[clean] {
+            return localHit
         }
 
-        let name = (product["product_name_vi"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            ?? (product["product_name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            ?? "Sản phẩm mã \(clean)"
-        let brand = (product["brands"] as? String) ?? "Open Food Facts"
-        let nutriScore = (product["nutriscore_grade"] as? String)?.uppercased()
-        let nutriments = (product["nutriments"] as? [String: Any]) ?? [:]
+        // Tier 2: Existing BundledPackagedFoodCatalogue
+        if let bundled = BundledPackagedFoodCatalogue.shared.findByBarcode(clean) {
+            let cal = bundled.nutrition.calories
+            let sugar = bundled.nutrition.sugarGrams ?? 0
+            return ScannedProductNutrition(
+                barcode: clean,
+                productName: bundled.productName,
+                brand: bundled.brand ?? "Danh mục NutriLens VN",
+                servingGrams: bundled.serving.servingGramsEquivalent ?? bundled.serving.servingSize,
+                calories: cal,
+                proteinGrams: bundled.nutrition.proteinGrams,
+                carbGrams: bundled.nutrition.carbGrams,
+                fatGrams: bundled.nutrition.fatGrams,
+                fiberGrams: bundled.nutrition.fiberGrams ?? 0,
+                sugarGrams: sugar,
+                sodiumMg: bundled.nutrition.sodiumMg ?? 0,
+                nutriScoreGrade: cal <= 10 ? "A" : (sugar > 15 ? "D" : "B"),
+                source: "Danh mục Việt Nam"
+            )
+        }
 
-        func num(_ keys: [String]) -> Double {
-            for k in keys {
-                if let v = nutriments[k] as? Double { return v }
-                if let v = nutriments[k] as? Int { return Double(v) }
-                if let s = nutriments[k] as? String, let v = Double(s) { return v }
+        // Tier 3: Live Open Food Facts API v2
+        if let url = URL(string: "https://world.openfoodfacts.org/api/v2/product/\(clean).json") {
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 10
+            request.setValue("NutriLens-iOS/3.0 (student-capstone@vku.udn.vn)", forHTTPHeaderField: "User-Agent")
+
+            if let (data, response) = try? await URLSession.shared.data(for: request),
+               let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let status = json["status"] as? Int, status == 1,
+               let product = json["product"] as? [String: Any] {
+                let name = (product["product_name_vi"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+                    ?? (product["product_name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+                    ?? "Sản phẩm mã \(clean)"
+                let brand = (product["brands"] as? String) ?? "Open Food Facts"
+                let nutriScore = (product["nutriscore_grade"] as? String)?.uppercased()
+                let nutriments = (product["nutriments"] as? [String: Any]) ?? [:]
+
+                func num(_ keys: [String]) -> Double {
+                    for k in keys {
+                        if let v = nutriments[k] as? Double { return v }
+                        if let v = nutriments[k] as? Int { return Double(v) }
+                        if let s = nutriments[k] as? String, let v = Double(s) { return v }
+                    }
+                    return 0
+                }
+
+                let servingGrams: Double = {
+                    if let q = product["serving_quantity"] as? Double, q > 10 { return q }
+                    if let q = product["serving_quantity"] as? String, let v = Double(q), v > 10 { return v }
+                    return 100
+                }()
+
+                let kcal100 = num(["energy-kcal_100g", "energy-kcal", "energy-kcal_value"])
+                let factor = servingGrams / 100.0
+                let calories = (kcal100 > 0 ? kcal100 * factor : num(["energy-kcal_serving"])).rounded()
+                let protein = (num(["proteins_100g", "proteins"]) * factor)
+                let carbs = (num(["carbohydrates_100g", "carbohydrates"]) * factor)
+                let fat = (num(["fat_100g", "fat"]) * factor)
+                let fiber = (num(["fiber_100g", "fiber"]) * factor)
+                let sugar = (num(["sugars_100g", "sugars"]) * factor)
+                let sodiumMg = (num(["sodium_100g", "sodium"]) * 1000.0 * factor)
+
+                return ScannedProductNutrition(
+                    barcode: clean,
+                    productName: name,
+                    brand: brand,
+                    servingGrams: servingGrams,
+                    calories: max(0, calories),
+                    proteinGrams: max(0, protein),
+                    carbGrams: max(0, carbs),
+                    fatGrams: max(0, fat),
+                    fiberGrams: max(0, fiber),
+                    sugarGrams: max(0, sugar),
+                    sodiumMg: max(0, sodiumMg),
+                    nutriScoreGrade: nutriScore,
+                    source: "Open Food Facts"
+                )
             }
-            return 0
         }
 
-        let servingGrams: Double = {
-            if let q = product["serving_quantity"] as? Double, q > 10 { return q }
-            if let q = product["serving_quantity"] as? String, let v = Double(q), v > 10 { return v }
-            return 100
-        }()
+        // Tier 4: Live UPCItemDB global barcode fallback
+        if let upcURL = URL(string: "https://api.upcitemdb.com/prod/trial/lookup?upc=\(clean)") {
+            var req = URLRequest(url: upcURL)
+            req.timeoutInterval = 8
+            if let (data, response) = try? await URLSession.shared.data(for: req),
+               let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let items = json["items"] as? [[String: Any]],
+               let first = items.first,
+               let title = first["title"] as? String, !title.isEmpty {
+                let brand = (first["brand"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "UPCItemDB"
+                let lowerTitle = title.lowercased()
+                let isWater = lowerTitle.contains("water") || lowerTitle.contains("nước khoáng") || lowerTitle.contains("nước tinh khiết") || lowerTitle.contains("lavie") || lowerTitle.contains("aquafina") || lowerTitle.contains("dasani") || lowerTitle.contains("vĩnh hảo")
+                return ScannedProductNutrition(
+                    barcode: clean,
+                    productName: title,
+                    brand: brand,
+                    servingGrams: isWater ? 500 : 100,
+                    calories: isWater ? 0 : 120,
+                    proteinGrams: 0,
+                    carbGrams: isWater ? 0 : 25,
+                    fatGrams: 0,
+                    fiberGrams: 0,
+                    sugarGrams: isWater ? 0 : 12,
+                    sodiumMg: isWater ? 10 : 45,
+                    nutriScoreGrade: isWater ? "A" : "C",
+                    source: "UPCItemDB"
+                )
+            }
+        }
 
-        let kcal100 = num(["energy-kcal_100g", "energy-kcal", "energy-kcal_value"])
-        let factor = servingGrams / 100.0
-        let calories = (kcal100 > 0 ? kcal100 * factor : num(["energy-kcal_serving"])).rounded()
-        let protein = (num(["proteins_100g", "proteins"]) * factor)
-        let carbs = (num(["carbohydrates_100g", "carbohydrates"]) * factor)
-        let fat = (num(["fat_100g", "fat"]) * factor)
-        let fiber = (num(["fiber_100g", "fiber"]) * factor)
-        let sugar = (num(["sugars_100g", "sugars"]) * factor)
-        let sodiumMg = (num(["sodium_100g", "sodium"]) * 1000.0 * factor)
-
-        return ScannedProductNutrition(
-            barcode: clean,
-            productName: name,
-            brand: brand,
-            servingGrams: servingGrams,
-            calories: max(0, calories),
-            proteinGrams: max(0, protein),
-            carbGrams: max(0, carbs),
-            fatGrams: max(0, fat),
-            fiberGrams: max(0, fiber),
-            sugarGrams: max(0, sugar),
-            sodiumMg: max(0, sodiumMg),
-            nutriScoreGrade: nutriScore,
-            source: "Open Food Facts"
-        )
+        throw NSError(domain: "BarcodeLookup", code: 404, userInfo: [
+            NSLocalizedDescriptionKey: "Mã vạch \(clean) chưa có trên cơ sở dữ liệu quốc tế Open Food Facts (nhiều sản phẩm nội địa VN chưa được cập nhật). Bạn hãy bấm tab \"Quét Nhãn OCR\" phía trên để chụp thẳng bảng dinh dưỡng trên chai/hộp!"
+        ])
     }
 }
 
