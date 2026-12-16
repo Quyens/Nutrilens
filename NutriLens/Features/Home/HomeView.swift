@@ -343,17 +343,17 @@ public struct HomeView: View {
                     }
 
                 case .foodCompare:
-                    FoodComparisonView(remainingCalories: remainingCal) { profileDish in
+                    FoodComparisonView(remainingCalories: remainingCal) { comparedDish in
                         let dish = FoodItem(
-                            name: profileDish.englishName,
-                            vietnameseName: profileDish.vietnameseName,
+                            name: comparedDish.name,
+                            vietnameseName: comparedDish.name,
                             confidence: 1.0,
-                            servingSizeGrams: profileDish.standardServingGrams,
-                            calories: profileDish.caloriesPerServing,
-                            proteinGrams: profileDish.proteinPerServing,
-                            carbGrams: profileDish.carbPerServing,
-                            fatGrams: profileDish.fatPerServing,
-                            fiberGrams: profileDish.fiberPerServing
+                            servingSizeGrams: comparedDish.servingGrams,
+                            calories: comparedDish.calories,
+                            proteinGrams: comparedDish.proteinGrams,
+                            carbGrams: comparedDish.carbGrams,
+                            fatGrams: comparedDish.fatGrams,
+                            fiberGrams: comparedDish.fiberGrams
                         )
                         onQuickLogDish?(dish)
                         Task {

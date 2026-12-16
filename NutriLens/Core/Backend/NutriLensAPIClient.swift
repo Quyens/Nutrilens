@@ -979,4 +979,169 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         let fallback = BudgetMealPlannerEngine.generateWeek(dailyBudgetVND: dailyBudgetVND, goal: goal)
         return (fallback.days, fallback.groceries, false)
     }
+
+    // MARK: - 7. AI Side-by-Side Dish Comparison (Any Free-Text Vietnamese/Global Dishes)
+
+    public struct AIComparedDish: Equatable, Sendable {
+        public let name: String
+        public let servingGrams: Double
+        public let calories: Double
+        public let proteinGrams: Double
+        public let carbGrams: Double
+        public let fatGrams: Double
+        public let fiberGrams: Double
+        public let score: Int
+    }
+
+    public struct AIFoodComparisonResult: Equatable, Sendable {
+        public let left: AIComparedDish
+        public let right: AIComparedDish
+        public let winnerIsLeft: Bool
+        public let analysis: String
+        public let tip: String
+        public let isAIGenerated: Bool
+    }
+
+    public func compareDishesWithAI(
+        dishA: String,
+        dishB: String,
+        remainingCalories: Double,
+        healthGuardProfile: HealthGuardProfile
+    ) async -> AIFoodComparisonResult {
+        let cleanA = dishA.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanB = dishB.trimmingCharacters(in: .whitespacesAndNewlines)
+        let apiKey = privateOpenRouterAPIKey
+
+        if !apiKey.isEmpty,
+           let url = URL(string: "https://openrouter.ai/api/v1/chat/completions") {
+            let condText = healthGuardProfile.conditions.map(\.title).joined(separator: ", ")
+            let allergenText = healthGuardProfile.allergens.map(\.title).joined(separator: ", ")
+
+            let prompt = """
+            So sánh dinh dưỡng 2 món ăn:
+            - Món A: \(cleanA)
+            - Món B: \(cleanB)
+            Ngân sách calo còn lại hôm nay: \(Int(max(0, remainingCalories))) kcal.
+            Hồ sơ sức khỏe: \(condText.isEmpty ? "Bình thường" : condText). Dị ứng: \(allergenText.isEmpty ? "Không" : allergenText).
+
+            CHỈ TRẢ VỀ ĐÚNG 5 DÒNG THEO MẪU (không giải thích thêm, không markdown):
+            A|Tên chuẩn Món A|gram|kcal|protein|carb|fat|fiber|điểm_0_đến_100
+            B|Tên chuẩn Món B|gram|kcal|protein|carb|fat|fiber|điểm_0_đến_100
+            WIN|A hoặc B
+            ANALYSIS|2-3 câu ngắn phân tích vì sao nên chọn món thắng theo calo, đạm và hồ sơ sức khỏe.
+            TIP|1 câu mẹo ăn món này lành mạnh hơn.
+            """
+
+            let candidateModels = ["nvidia/nemotron-3.5-lightning:free", "openrouter/free"]
+            for modelId in candidateModels {
+                let bodyDict: [String: Any] = [
+                    "model": modelId,
+                    "reasoning": ["enabled": false],
+                    "messages": [["role": "user", "content": prompt]],
+                    "temperature": 0.45,
+                    "max_tokens": 450
+                ]
+                guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyDict) else { continue }
+
+                var request = URLRequest(url: url)
+                request.httpMethod = "POST"
+                request.timeoutInterval = 18
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+                request.setValue("https://nutrilens.app", forHTTPHeaderField: "HTTP-Referer")
+                request.setValue("NutriLens iOS", forHTTPHeaderField: "X-Title")
+                request.httpBody = bodyData
+
+                do {
+                    let (data, response) = try await session.data(for: request)
+                    guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                          let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let choices = json["choices"] as? [[String: Any]],
+                          let msg = choices.first?["message"] as? [String: Any],
+                          let rawText = msg["content"] as? String else {
+                        continue
+                    }
+
+                    var leftDish: AIComparedDish?
+                    var rightDish: AIComparedDish?
+                    var winnerIsLeft = true
+                    var analysis = ""
+                    var tip = ""
+
+                    func parseDishLine(_ cols: [String], fallbackName: String) -> AIComparedDish? {
+                        guard cols.count >= 9 else { return nil }
+                        func num(_ s: String, def: Double) -> Double {
+                            let cleaned = s.replacingOccurrences(of: ",", with: ".").filter { $0.isNumber || $0 == "." }
+                            return Double(cleaned) ?? def
+                        }
+                        return AIComparedDish(
+                            name: cols[1].isEmpty ? fallbackName : cols[1],
+                            servingGrams: max(50, num(cols[2], def: 300)),
+                            calories: max(0, num(cols[3], def: 350)),
+                            proteinGrams: max(0, num(cols[4], def: 15)),
+                            carbGrams: max(0, num(cols[5], def: 45)),
+                            fatGrams: max(0, num(cols[6], def: 10)),
+                            fiberGrams: max(0, num(cols[7], def: 2)),
+                            score: min(100, max(10, Int(num(cols[8], def: 75))))
+                        )
+                    }
+
+                    for rawLine in rawText.components(separatedBy: .newlines) {
+                        let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let cols = line.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        if line.hasPrefix("A|") {
+                            leftDish = parseDishLine(cols, fallbackName: cleanA)
+                        } else if line.hasPrefix("B|") {
+                            rightDish = parseDishLine(cols, fallbackName: cleanB)
+                        } else if line.hasPrefix("WIN|"), cols.count >= 2 {
+                            winnerIsLeft = !cols[1].uppercased().contains("B")
+                        } else if line.hasPrefix("ANALYSIS|"), cols.count >= 2 {
+                            analysis = cols.dropFirst().joined(separator: " ").replacingOccurrences(of: "**", with: "")
+                        } else if line.hasPrefix("TIP|"), cols.count >= 2 {
+                            tip = cols.dropFirst().joined(separator: " ").replacingOccurrences(of: "**", with: "")
+                        }
+                    }
+
+                    if let l = leftDish, let r = rightDish {
+                        return AIFoodComparisonResult(
+                            left: l,
+                            right: r,
+                            winnerIsLeft: winnerIsLeft,
+                            analysis: analysis.isEmpty ? "\(winnerIsLeft ? l.name : r.name) có tỷ lệ dinh dưỡng và năng lượng phù hợp hơn với mục tiêu hôm nay của bạn." : analysis,
+                            tip: tip.isEmpty ? "Kết hợp thêm rau xanh và uống đủ nước lọc để tối ưu hấp thu." : tip,
+                            isAIGenerated: true
+                        )
+                    }
+                } catch {
+                    continue
+                }
+            }
+        }
+
+        // Offline fallback using local VietnameseNutritionDatabase
+        let fallbackA = Self.findMentionedDish(in: cleanA.lowercased()) ?? VietnameseNutritionDatabase.dishes[0]
+        let fallbackB = Self.findMentionedDish(in: cleanB.lowercased()) ?? VietnameseNutritionDatabase.dishes[1]
+        let evalA = HealthGuardEngine.evaluate(
+            dishName: cleanA.isEmpty ? fallbackA.vietnameseName : cleanA,
+            calories: fallbackA.caloriesPerServing, proteinGrams: fallbackA.proteinPerServing,
+            carbGrams: fallbackA.carbPerServing, fatGrams: fallbackA.fatPerServing,
+            fiberGrams: fallbackA.fiberPerServing, remainingCalories: remainingCalories, profile: healthGuardProfile
+        )
+        let evalB = HealthGuardEngine.evaluate(
+            dishName: cleanB.isEmpty ? fallbackB.vietnameseName : cleanB,
+            calories: fallbackB.caloriesPerServing, proteinGrams: fallbackB.proteinPerServing,
+            carbGrams: fallbackB.carbPerServing, fatGrams: fallbackB.fatPerServing,
+            fiberGrams: fallbackB.fiberPerServing, remainingCalories: remainingCalories, profile: healthGuardProfile
+        )
+        let l = AIComparedDish(name: cleanA.isEmpty ? fallbackA.vietnameseName : cleanA, servingGrams: fallbackA.standardServingGrams, calories: fallbackA.caloriesPerServing, proteinGrams: fallbackA.proteinPerServing, carbGrams: fallbackA.carbPerServing, fatGrams: fallbackA.fatPerServing, fiberGrams: fallbackA.fiberPerServing, score: evalA.score)
+        let r = AIComparedDish(name: cleanB.isEmpty ? fallbackB.vietnameseName : cleanB, servingGrams: fallbackB.standardServingGrams, calories: fallbackB.caloriesPerServing, proteinGrams: fallbackB.proteinPerServing, carbGrams: fallbackB.carbPerServing, fatGrams: fallbackB.fatPerServing, fiberGrams: fallbackB.fiberPerServing, score: evalB.score)
+        let winLeft = l.score >= r.score
+        let winDish = winLeft ? l : r
+        return AIFoodComparisonResult(
+            left: l, right: r, winnerIsLeft: winLeft,
+            analysis: "\(winDish.name) đạt \(winDish.score)/100 điểm Health Guard với \(Int(winDish.calories)) kcal và \(Int(winDish.proteinGrams))g đạm — phù hợp hơn với ngân sách còn \(Int(max(0, remainingCalories))) kcal.",
+            tip: (winLeft ? evalA.tips.first : evalB.tips.first) ?? "Bổ sung thêm rau xanh và nước lọc để cân bằng bữa ăn.",
+            isAIGenerated: false
+        )
+    }
 }

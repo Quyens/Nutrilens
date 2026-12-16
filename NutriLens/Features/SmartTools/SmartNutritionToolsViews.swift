@@ -579,139 +579,266 @@ public struct FridgeChefView: View {
     }
 }
 
-// MARK: - 3. Smart Food Comparison ("Đấu Trường Dinh Dưỡng")
+// MARK: - 3. AI Smart Food Comparison ("So Sánh Bất Kỳ 2 Món Ăn")
 
 public struct FoodComparisonView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var healthGuard = HealthGuardStore.shared
 
     public let remainingCalories: Double
-    public var onLogDish: ((VietnameseDishProfile) -> Void)?
+    public var onLogComparedDish: ((NutriLensAPIClient.AIComparedDish) -> Void)?
 
-    @State private var leftIndex: Int = 0
-    @State private var rightIndex: Int = 1
+    @State private var dishAInput: String = "Phở Bò Tái"
+    @State private var dishBInput: String = "Cơm Tấm Sườn Bì Chả"
+    @State private var isAnalyzing: Bool = false
+    @State private var comparison: NutriLensAPIClient.AIFoodComparisonResult? = nil
 
-    private let dishes = VietnameseNutritionDatabase.dishes
+    private let quickPairs: [(String, String)] = [
+        ("Phở Bò Tái", "Cơm Tấm Sườn"),
+        ("Trà Sữa Trân Châu", "Matcha Latte Ít Đường"),
+        ("Bún Đậu Mắm Tôm", "Gỏi Cuốn Tôm Thịt"),
+        ("Bánh Mì Thịt", "Xôi Gà Xé")
+    ]
+
     private let brandGradient = LinearGradient(
         colors: [Color(red: 0.22, green: 0.72, blue: 0.44), Color(red: 0.10, green: 0.58, blue: 0.34)],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
 
-    public init(remainingCalories: Double, onLogDish: ((VietnameseDishProfile) -> Void)? = nil) {
+    public init(
+        remainingCalories: Double,
+        onLogComparedDish: ((NutriLensAPIClient.AIComparedDish) -> Void)? = nil
+    ) {
         self.remainingCalories = remainingCalories
-        self.onLogDish = onLogDish
+        self.onLogComparedDish = onLogComparedDish
     }
 
     public var body: some View {
-        let left = dishes[min(leftIndex, dishes.count - 1)]
-        let right = dishes[min(rightIndex, dishes.count - 1)]
-        let evalL = HealthGuardEngine.evaluate(
-            dishName: left.vietnameseName, calories: left.caloriesPerServing,
-            proteinGrams: left.proteinPerServing, carbGrams: left.carbPerServing,
-            fatGrams: left.fatPerServing, fiberGrams: left.fiberPerServing,
-            remainingCalories: remainingCalories, profile: healthGuard.profile
-        )
-        let evalR = HealthGuardEngine.evaluate(
-            dishName: right.vietnameseName, calories: right.caloriesPerServing,
-            proteinGrams: right.proteinPerServing, carbGrams: right.carbPerServing,
-            fatGrams: right.fatPerServing, fiberGrams: right.fiberPerServing,
-            remainingCalories: remainingCalories, profile: healthGuard.profile
-        )
-        let winner = evalL.score >= evalR.score ? left : right
-
         VStack(spacing: 0) {
             toolHeader(
                 icon: "arrow.left.arrow.right.circle.fill",
-                title: "So Sánh 2 Món Ăn",
-                subtitle: "Đối chiếu trực quan & chọn món tối ưu nhất cho hôm nay",
+                title: "AI So Sánh 2 Món Ăn",
+                subtitle: "Nhập bất kỳ 2 món nào · AI phân tích & chọn món tối ưu",
                 onClose: { dismiss() }
             )
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 14) {
-                    // Pickers
-                    HStack(spacing: 10) {
-                        dishPickerCard(title: "Món A", selection: $leftIndex, score: evalL.score, color: evalL.grade.color)
-                        dishPickerCard(title: "Món B", selection: $rightIndex, score: evalR.score, color: evalR.grade.color)
-                    }
+                    // Input Card
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Nhập tên 2 món bạn đang phân vân")
+                            .font(.system(size: 14.5, weight: .bold))
+                            .foregroundColor(AppColors.textPrimary)
 
-                    // Metric Comparison Card
-                    VStack(spacing: 12) {
-                        compareRow("Năng lượng", leftVal: left.caloriesPerServing, rightVal: right.caloriesPerServing, unit: "kcal", lowerIsBetter: true)
-                        compareRow("Chất đạm (Protein)", leftVal: left.proteinPerServing, rightVal: right.proteinPerServing, unit: "g", lowerIsBetter: false)
-                        compareRow("Tinh bột (Carb)", leftVal: left.carbPerServing, rightVal: right.carbPerServing, unit: "g", lowerIsBetter: true)
-                        compareRow("Chất béo (Fat)", leftVal: left.fatPerServing, rightVal: right.fatPerServing, unit: "g", lowerIsBetter: true)
-                        compareRow("Chất xơ (Fiber)", leftVal: left.fiberPerServing, rightVal: right.fiberPerServing, unit: "g", lowerIsBetter: false)
+                        HStack(spacing: 8) {
+                            TextField("Món A (vd: Trà sữa...)", text: $dishAInput)
+                                .font(.system(size: 13.5, weight: .medium))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 11)
+                                .background(Color(red: 0.96, green: 0.985, blue: 0.97))
+                                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color(red: 0.85, green: 0.92, blue: 0.88), lineWidth: 1))
+
+                            Text("VS")
+                                .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                                .foregroundColor(Color(red: 0.10, green: 0.56, blue: 0.34))
+
+                            TextField("Món B (vd: Cà phê sữa...)", text: $dishBInput)
+                                .font(.system(size: 13.5, weight: .medium))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 11)
+                                .background(Color(red: 0.96, green: 0.985, blue: 0.97))
+                                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color(red: 0.85, green: 0.92, blue: 0.88), lineWidth: 1))
+                        }
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 7) {
+                                ForEach(quickPairs, id: \.0) { pair in
+                                    Button {
+                                        dishAInput = pair.0
+                                        dishBInput = pair.1
+                                        runAIComparison()
+                                    } label: {
+                                        Text("\(pair.0) vs \(pair.1)")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundColor(Color(red: 0.10, green: 0.48, blue: 0.29))
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
+                                            .background(Color(red: 0.91, green: 0.97, blue: 0.93))
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .disabled(isAnalyzing)
+                                }
+                            }
+                        }
+
+                        Button {
+                            #if canImport(UIKit)
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            #endif
+                            runAIComparison()
+                        } label: {
+                            HStack(spacing: 8) {
+                                if isAnalyzing {
+                                    ProgressView().tint(.white)
+                                } else {
+                                    Image(systemName: "sparkles")
+                                }
+                                Text(isAnalyzing ? "AI đang phân tích 2 món..." : "So Sánh & Phân Tích Bằng AI")
+                            }
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(brandGradient)
+                            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                        }
+                        .disabled(isAnalyzing || dishAInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || dishBInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                     .padding(16)
-                    .background(Color.white.opacity(0.96))
+                    .background(Color.white.opacity(0.95))
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1))
 
-                    // Winner Recommendation
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("🏆 Đề xuất tối ưu hôm nay: \(winner.vietnameseName)")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(Color(red: 0.10, green: 0.50, blue: 0.30))
-                        Text("Đạt điểm Health Guard \(max(evalL.score, evalR.score))/100 với \(Int(winner.caloriesPerServing)) kcal và \(Int(winner.proteinPerServing))g đạm — phù hợp hơn với mục tiêu còn \(Int(max(0, remainingCalories))) kcal của bạn.")
-                            .font(.system(size: 13))
-                            .foregroundColor(AppColors.textPrimary)
+                    if let res = comparison {
+                        let left = res.left
+                        let right = res.right
+                        let winner = res.winnerIsLeft ? left : right
 
-                        if let onLogDish {
-                            Button {
-                                onLogDish(winner)
-                                dismiss()
-                            } label: {
-                                Text("Chọn \"\(winner.vietnameseName)\" vào Nhật ký")
-                                    .font(.system(size: 14, weight: .bold))
-                                    .foregroundColor(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 12)
-                                    .background(brandGradient)
-                                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                            }
-                            .padding(.top, 4)
+                        // Score Header Cards
+                        HStack(spacing: 10) {
+                            scoreCard(dish: left, isWinner: res.winnerIsLeft)
+                            scoreCard(dish: right, isWinner: !res.winnerIsLeft)
                         }
+
+                        // Metric Comparison Card
+                        VStack(spacing: 12) {
+                            compareRow("Năng lượng", leftVal: left.calories, rightVal: right.calories, unit: "kcal", lowerIsBetter: true)
+                            compareRow("Chất đạm (Protein)", leftVal: left.proteinGrams, rightVal: right.proteinGrams, unit: "g", lowerIsBetter: false)
+                            compareRow("Tinh bột (Carb)", leftVal: left.carbGrams, rightVal: right.carbGrams, unit: "g", lowerIsBetter: true)
+                            compareRow("Chất béo (Fat)", leftVal: left.fatGrams, rightVal: right.fatGrams, unit: "g", lowerIsBetter: true)
+                            compareRow("Chất xơ (Fiber)", leftVal: left.fiberGrams, rightVal: right.fiberGrams, unit: "g", lowerIsBetter: false)
+                        }
+                        .padding(16)
+                        .background(Color.white.opacity(0.96))
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1))
+
+                        // AI Verdict & Healthy Tip
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("🏆 AI Khuyên Chọn: \(winner.name)")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundColor(Color(red: 0.10, green: 0.50, blue: 0.30))
+                                Spacer()
+                                if res.isAIGenerated {
+                                    Text("AI Live")
+                                        .font(.system(size: 10.5, weight: .bold))
+                                        .foregroundColor(.white)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(brandGradient)
+                                        .clipShape(Capsule())
+                                }
+                            }
+
+                            Text(res.analysis)
+                                .font(.system(size: 13.5))
+                                .foregroundColor(AppColors.textPrimary)
+                                .lineSpacing(2.5)
+
+                            Text("💡 Mẹo: \(res.tip)")
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundColor(Color(red: 0.12, green: 0.48, blue: 0.30))
+
+                            if let onLogComparedDish {
+                                Button {
+                                    onLogComparedDish(winner)
+                                    dismiss()
+                                } label: {
+                                    Text("Ghi nhận \"\(winner.name)\" vào Nhật ký (\(Int(winner.calories)) kcal)")
+                                        .font(.system(size: 13.5, weight: .bold))
+                                        .foregroundColor(.white)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 12)
+                                        .background(brandGradient)
+                                        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                }
+                                .padding(.top, 4)
+                            }
+                        }
+                        .padding(16)
+                        .background(Color(red: 0.91, green: 0.97, blue: 0.93))
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(red: 0.78, green: 0.90, blue: 0.82), lineWidth: 1))
                     }
-                    .padding(16)
-                    .background(Color(red: 0.91, green: 0.97, blue: 0.93))
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(red: 0.78, green: 0.90, blue: 0.82), lineWidth: 1))
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 24)
             }
         }
         .background(botanicalSheetBackground)
+        .onAppear {
+            if comparison == nil {
+                runAIComparison()
+            }
+        }
     }
 
-    private func dishPickerCard(title: String, selection: Binding<Int>, score: Int, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+    private func scoreCard(dish: NutriLensAPIClient.AIComparedDish, isWinner: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text(title).font(.system(size: 11.5, weight: .bold)).foregroundColor(AppColors.textSecondary)
+                Text(isWinner ? "🏆 Tốt hơn" : "Đối thủ")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(isWinner ? Color(red: 0.10, green: 0.56, blue: 0.34) : AppColors.textSecondary)
                 Spacer()
-                Text("\(score)đ")
-                    .font(.system(size: 11.5, weight: .heavy))
+                Text("\(dish.score)đ")
+                    .font(.system(size: 12, weight: .heavy))
                     .foregroundColor(.white)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(color)
+                    .background(isWinner ? Color(red: 0.12, green: 0.60, blue: 0.36) : Color.gray.opacity(0.55))
                     .clipShape(Capsule())
             }
-            Picker(title, selection: selection) {
-                ForEach(Array(dishes.enumerated()), id: \.offset) { idx, d in
-                    Text(d.vietnameseName).tag(idx)
-                }
-            }
-            .pickerStyle(.menu)
-            .tint(Color(red: 0.10, green: 0.50, blue: 0.30))
+            Text(dish.name)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(AppColors.textPrimary)
+                .lineLimit(2)
+            Text("\(Int(dish.calories)) kcal · \(Int(dish.servingGrams))g")
+                .font(.system(size: 11.5))
+                .foregroundColor(AppColors.textSecondary)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white.opacity(0.95))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(isWinner ? Color(red: 0.16, green: 0.64, blue: 0.38) : Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: isWinner ? 1.5 : 1)
+        )
+    }
+
+    private func runAIComparison() {
+        let a = dishAInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let b = dishBInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !a.isEmpty, !b.isEmpty else { return }
+        isAnalyzing = true
+        let profile = healthGuard.profile
+        Task {
+            let result = await NutriLensAPIClient.shared.compareDishesWithAI(
+                dishA: a,
+                dishB: b,
+                remainingCalories: remainingCalories,
+                healthGuardProfile: profile
+            )
+            await MainActor.run {
+                self.comparison = result
+                self.isAnalyzing = false
+            }
+        }
     }
 
     private func compareRow(_ label: String, leftVal: Double, rightVal: Double, unit: String, lowerIsBetter: Bool) -> some View {
