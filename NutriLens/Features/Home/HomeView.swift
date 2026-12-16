@@ -28,7 +28,9 @@ public struct HomeView: View {
     @State private var showingNutriCoach: Bool = false
     @State private var showingWeightTracker: Bool = false
     @State private var showingNotifications: Bool = false
+    @State private var activeSmartTool: SmartToolDestination? = nil
     @ObservedObject private var notificationStore = AppNotificationStore.shared
+    @ObservedObject private var healthGuardStore = HealthGuardStore.shared
 
     public init(
         viewModel: HomeViewModel,
@@ -106,6 +108,14 @@ public struct HomeView: View {
                             // 2. REFINED AI FOOD SCAN BANNER
                             AIFoodScanBanner(onScan: onScanTapped)
                                 .padding(.top, -4)
+
+                            // 2.5. V3.0 SMART NUTRITION TOOLS HUB
+                            SmartToolsHubSection(
+                                activeHealthGuardFilters: healthGuardStore.profile.activeCount,
+                                onSelectTool: { tool in
+                                    activeSmartTool = tool
+                                }
+                            )
 
                             // 3. TODAY'S MEALS ("Bữa ăn hôm nay" — Food-First Experience)
                             TodaysMealsSection(
@@ -242,6 +252,121 @@ public struct HomeView: View {
                     waterLiters: viewModel.waterIntakeLiters,
                     mealCount: viewModel.todaysMeals.count
                 )
+            }
+            .sheet(item: $activeSmartTool) { tool in
+                let remainingCal: Double = {
+                    if case .success(let s) = viewModel.state {
+                        return max(0, s.targetCalories - s.consumedCalories)
+                    }
+                    return viewModel.userProfile.dailyCalorieTarget
+                }()
+
+                switch tool {
+                case .barcode:
+                    BarcodeAndLabelScannerView(remainingCalories: remainingCal) { product in
+                        let dish = FoodItem(
+                            name: product.productName,
+                            vietnameseName: product.productName,
+                            confidence: 0.96,
+                            servingSizeGrams: product.servingGrams,
+                            calories: product.calories,
+                            proteinGrams: product.proteinGrams,
+                            carbGrams: product.carbGrams,
+                            fatGrams: product.fatGrams,
+                            fiberGrams: product.fiberGrams
+                        )
+                        onQuickLogDish?(dish)
+                        Task {
+                            try? await Task.sleep(nanoseconds: 250_000_000)
+                            await viewModel.loadDashboard()
+                        }
+                    }
+
+                case .menuScanner:
+                    MenuScannerView(remainingCalories: remainingCal) { profileDish in
+                        let dish = FoodItem(
+                            name: profileDish.englishName,
+                            vietnameseName: profileDish.vietnameseName,
+                            confidence: 0.95,
+                            servingSizeGrams: profileDish.standardServingGrams,
+                            calories: profileDish.caloriesPerServing,
+                            proteinGrams: profileDish.proteinPerServing,
+                            carbGrams: profileDish.carbPerServing,
+                            fatGrams: profileDish.fatPerServing,
+                            fiberGrams: profileDish.fiberPerServing
+                        )
+                        onQuickLogDish?(dish)
+                        Task {
+                            try? await Task.sleep(nanoseconds: 250_000_000)
+                            await viewModel.loadDashboard()
+                        }
+                    }
+
+                case .voiceLog:
+                    VoiceMealLogView { items in
+                        for est in items {
+                            let dish = FoodItem(
+                                name: est.dishName,
+                                vietnameseName: est.dishName,
+                                confidence: est.confidence,
+                                servingSizeGrams: est.portionGrams,
+                                calories: est.calories,
+                                proteinGrams: est.proteinGrams,
+                                carbGrams: est.carbGrams,
+                                fatGrams: est.fatGrams,
+                                fiberGrams: 2.0
+                            )
+                            onQuickLogDish?(dish)
+                        }
+                        Task {
+                            try? await Task.sleep(nanoseconds: 250_000_000)
+                            await viewModel.loadDashboard()
+                        }
+                    }
+
+                case .fridgeChef:
+                    FridgeChefView(remainingCalories: remainingCal) { recipe in
+                        let dish = FoodItem(
+                            name: recipe.title,
+                            vietnameseName: recipe.title,
+                            confidence: 1.0,
+                            servingSizeGrams: 300,
+                            calories: recipe.calories,
+                            proteinGrams: recipe.proteinGrams,
+                            carbGrams: recipe.carbGrams,
+                            fatGrams: recipe.fatGrams,
+                            fiberGrams: 4.0
+                        )
+                        onQuickLogDish?(dish)
+                        Task {
+                            try? await Task.sleep(nanoseconds: 250_000_000)
+                            await viewModel.loadDashboard()
+                        }
+                    }
+
+                case .foodCompare:
+                    FoodComparisonView(remainingCalories: remainingCal) { profileDish in
+                        let dish = FoodItem(
+                            name: profileDish.englishName,
+                            vietnameseName: profileDish.vietnameseName,
+                            confidence: 1.0,
+                            servingSizeGrams: profileDish.standardServingGrams,
+                            calories: profileDish.caloriesPerServing,
+                            proteinGrams: profileDish.proteinPerServing,
+                            carbGrams: profileDish.carbPerServing,
+                            fatGrams: profileDish.fatPerServing,
+                            fiberGrams: profileDish.fiberPerServing
+                        )
+                        onQuickLogDish?(dish)
+                        Task {
+                            try? await Task.sleep(nanoseconds: 250_000_000)
+                            await viewModel.loadDashboard()
+                        }
+                    }
+
+                case .healthGuard:
+                    HealthGuardProfileView()
+                }
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationBarHidden(true)
@@ -2600,6 +2725,168 @@ private struct HomeNotificationCenterSheet: View {
                     .opacity(0.55)
             }
             .ignoresSafeArea()
+        }
+    }
+}
+
+
+// MARK: - V3.0 Smart Nutrition Tools Hub
+
+private enum SmartToolDestination: String, Identifiable {
+    case barcode
+    case menuScanner
+    case voiceLog
+    case fridgeChef
+    case foodCompare
+    case healthGuard
+
+    var id: String { rawValue }
+}
+
+private struct SmartToolsHubSection: View {
+    let activeHealthGuardFilters: Int
+    let onSelectTool: (SmartToolDestination) -> Void
+
+    private struct ToolCardItem: Identifiable {
+        let id: SmartToolDestination
+        let icon: String
+        let title: String
+        let subtitle: String
+        let tint: Color
+        let badge: String?
+    }
+
+    private var items: [ToolCardItem] {
+        [
+            ToolCardItem(
+                id: .barcode,
+                icon: "barcode.viewfinder",
+                title: "Mã vạch & Nhãn",
+                subtitle: "Nutri-Score · OCR",
+                tint: Color(red: 0.12, green: 0.60, blue: 0.36),
+                badge: nil
+            ),
+            ToolCardItem(
+                id: .menuScanner,
+                icon: "menucard.fill",
+                title: "Quét Thực Đơn",
+                subtitle: "Chấm điểm món quán",
+                tint: Color(red: 0.08, green: 0.54, blue: 0.46),
+                badge: "Mới"
+            ),
+            ToolCardItem(
+                id: .voiceLog,
+                icon: "mic.fill",
+                title: "Nói để Ghi món",
+                subtitle: "Giọng nói tiếng Việt",
+                tint: Color(red: 0.18, green: 0.58, blue: 0.72),
+                badge: nil
+            ),
+            ToolCardItem(
+                id: .fridgeChef,
+                icon: "refrigerator.fill",
+                title: "Tủ Lạnh → Món",
+                subtitle: "Gợi ý nấu ăn ngay",
+                tint: Color(red: 0.84, green: 0.50, blue: 0.12),
+                badge: nil
+            ),
+            ToolCardItem(
+                id: .foodCompare,
+                icon: "arrow.left.arrow.right",
+                title: "So sánh 2 món",
+                subtitle: "Chọn món tối ưu",
+                tint: Color(red: 0.48, green: 0.38, blue: 0.78),
+                badge: nil
+            ),
+            ToolCardItem(
+                id: .healthGuard,
+                icon: "shield.lefthalf.filled.badge.checkmark",
+                title: "Health Guard",
+                subtitle: activeHealthGuardFilters > 0 ? "\(activeHealthGuardFilters) bộ lọc đang bật" : "Bệnh lý & Dị ứng",
+                tint: Color(red: 0.82, green: 0.24, blue: 0.28),
+                badge: activeHealthGuardFilters > 0 ? "\(activeHealthGuardFilters)" : nil
+            )
+        ]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                HStack(spacing: 6) {
+                    Image(systemName: "wand.and.stars")
+                        .font(.system(size: 13.5, weight: .bold))
+                        .foregroundColor(Color(red: 0.12, green: 0.58, blue: 0.35))
+                    Text("Công cụ thông minh")
+                        .font(.system(size: 16.5, weight: .bold, design: .rounded))
+                        .foregroundColor(AppColors.textPrimary)
+                }
+                Spacer()
+                Text("6 tính năng")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(Color(red: 0.12, green: 0.54, blue: 0.33))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Color.white.opacity(0.9))
+                    .clipShape(Capsule())
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(items) { item in
+                        Button {
+                            #if canImport(UIKit)
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            #endif
+                            onSelectTool(item.id)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .fill(item.tint.opacity(0.14))
+                                            .frame(width: 36, height: 36)
+                                        Image(systemName: item.icon)
+                                            .font(.system(size: 16, weight: .bold))
+                                            .foregroundColor(item.tint)
+                                    }
+                                    Spacer()
+                                    if let badge = item.badge {
+                                        Text(badge)
+                                            .font(.system(size: 10, weight: .heavy))
+                                            .foregroundColor(.white)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 3)
+                                            .background(item.tint)
+                                            .clipShape(Capsule())
+                                    }
+                                }
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title)
+                                        .font(.system(size: 13.5, weight: .bold))
+                                        .foregroundColor(AppColors.textPrimary)
+                                        .lineLimit(1)
+                                    Text(item.subtitle)
+                                        .font(.system(size: 11))
+                                        .foregroundColor(AppColors.textSecondary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            .padding(12)
+                            .frame(width: 142, alignment: .leading)
+                            .background(Color.white.opacity(0.95))
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1)
+                            )
+                            .shadow(color: Color.black.opacity(0.04), radius: 6, x: 0, y: 2)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
         }
     }
 }

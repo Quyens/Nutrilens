@@ -274,6 +274,10 @@
 		C20000000000000000000012 /* NutriLens/Core/Utilities/WeightAndStreakService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000002 /* NutriLens/Core/Utilities/WeightAndStreakService.swift */; };
 		C20000000000000000000013 /* NutriLens/Core/Utilities/HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000003 /* NutriLens/Core/Utilities/HealthKitService.swift */; };
 		C20000000000000000000014 /* NutriLens/Features/NutriCoach/NutriCoachView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000004 /* NutriLens/Features/NutriCoach/NutriCoachView.swift */; };
+		C30000000000000000000011 /* NutriLens/Features/SmartTools/HealthGuardService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30000000000000000000001 /* NutriLens/Features/SmartTools/HealthGuardService.swift */; };
+		C30000000000000000000012 /* NutriLens/Features/SmartTools/BarcodeAndLabelScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30000000000000000000002 /* NutriLens/Features/SmartTools/BarcodeAndLabelScannerView.swift */; };
+		C30000000000000000000013 /* NutriLens/Features/SmartTools/SmartNutritionToolsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30000000000000000000003 /* NutriLens/Features/SmartTools/SmartNutritionToolsViews.swift */; };
+		C30000000000000000000014 /* NutriLens/Features/SmartTools/VoiceMealLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30000000000000000000004 /* NutriLens/Features/SmartTools/VoiceMealLogView.swift */; };
 		C20000000000000000000015 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000005 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift */; };
 		C20000000000000000000016 /* NutriLensTests/UnitTests/V2FeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000006 /* NutriLensTests/UnitTests/V2FeaturesTests.swift */; };
 /* End PBXBuildFile section */
@@ -586,6 +590,10 @@
 		C20000000000000000000002 /* NutriLens/Core/Utilities/WeightAndStreakService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Core/Utilities/WeightAndStreakService.swift; sourceTree = "<group>"; };
 		C20000000000000000000003 /* NutriLens/Core/Utilities/HealthKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Core/Utilities/HealthKitService.swift; sourceTree = "<group>"; };
 		C20000000000000000000004 /* NutriLens/Features/NutriCoach/NutriCoachView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Features/NutriCoach/NutriCoachView.swift; sourceTree = "<group>"; };
+		C30000000000000000000001 /* NutriLens/Features/SmartTools/HealthGuardService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Features/SmartTools/HealthGuardService.swift; sourceTree = "<group>"; };
+		C30000000000000000000002 /* NutriLens/Features/SmartTools/BarcodeAndLabelScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Features/SmartTools/BarcodeAndLabelScannerView.swift; sourceTree = "<group>"; };
+		C30000000000000000000003 /* NutriLens/Features/SmartTools/SmartNutritionToolsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Features/SmartTools/SmartNutritionToolsViews.swift; sourceTree = "<group>"; };
+		C30000000000000000000004 /* NutriLens/Features/SmartTools/VoiceMealLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Features/SmartTools/VoiceMealLogView.swift; sourceTree = "<group>"; };
 		C20000000000000000000005 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLens/Features/WeightTracker/WeightTrackerView.swift; sourceTree = "<group>"; };
 		C20000000000000000000006 /* NutriLensTests/UnitTests/V2FeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutriLensTests/UnitTests/V2FeaturesTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -912,6 +920,10 @@
 				C20000000000000000000002 /* NutriLens/Core/Utilities/WeightAndStreakService.swift */,
 				C20000000000000000000003 /* NutriLens/Core/Utilities/HealthKitService.swift */,
 				C20000000000000000000004 /* NutriLens/Features/NutriCoach/NutriCoachView.swift */,
+				C30000000000000000000001 /* NutriLens/Features/SmartTools/HealthGuardService.swift */,
+				C30000000000000000000002 /* NutriLens/Features/SmartTools/BarcodeAndLabelScannerView.swift */,
+				C30000000000000000000003 /* NutriLens/Features/SmartTools/SmartNutritionToolsViews.swift */,
+				C30000000000000000000004 /* NutriLens/Features/SmartTools/VoiceMealLogView.swift */,
 				C20000000000000000000005 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift */,
 				C20000000000000000000006 /* NutriLensTests/UnitTests/V2FeaturesTests.swift */,
 				8FB74865798B2750874D5A37 /* NutriLens/Resources/Assets.xcassets */,
@@ -1134,6 +1146,10 @@
 				C20000000000000000000012 /* NutriLens/Core/Utilities/WeightAndStreakService.swift in Sources */,
 				C20000000000000000000013 /* NutriLens/Core/Utilities/HealthKitService.swift in Sources */,
 				C20000000000000000000014 /* NutriLens/Features/NutriCoach/NutriCoachView.swift in Sources */,
+				C30000000000000000000011 /* NutriLens/Features/SmartTools/HealthGuardService.swift in Sources */,
+				C30000000000000000000012 /* NutriLens/Features/SmartTools/BarcodeAndLabelScannerView.swift in Sources */,
+				C30000000000000000000013 /* NutriLens/Features/SmartTools/SmartNutritionToolsViews.swift in Sources */,
+				C30000000000000000000014 /* NutriLens/Features/SmartTools/VoiceMealLogView.swift in Sources */,
 				C20000000000000000000015 /* NutriLens/Features/WeightTracker/WeightTrackerView.swift in Sources */,
 				B10000000000000000000002 /* NutriLens/Core/Utilities/WidgetSnapshotService.swift in Sources */,
 				33F8B3591A7D1ACB7765B113 /* NutriLens/Core/DesignSystem/AIConfidenceIndicator.swift in Sources */,

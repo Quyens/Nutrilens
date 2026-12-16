@@ -81,4 +81,41 @@ final class V2FeaturesTests: XCTestCase {
         XCTAssertEqual(reloaded?.waterMl, 1250)
         XCTAssertEqual(reloaded?.streakDays, streak)
     }
+
+    func testV3HealthGuardAllergenAndConditionScoring() {
+        let profile = HealthGuardProfile(
+            conditions: [.hypertensionLowSodium, .goutLowPurine],
+            allergens: [.seafood]
+        )
+        let eval = HealthGuardEngine.evaluate(
+            dishName: "Gỏi Cuốn Tôm Thịt",
+            calories: 240,
+            proteinGrams: 14,
+            carbGrams: 28,
+            fatGrams: 5,
+            remainingCalories: 800,
+            profile: profile
+        )
+        XCTAssertEqual(eval.grade, .caution)
+        XCTAssertFalse(eval.allergenAlerts.isEmpty)
+        XCTAssertLessThan(eval.score, 55)
+    }
+
+    func testV3NutritionLabelOCRAndMenuAnalyzerAndFridgeChef() {
+        let label = "Nutrition Facts\nCalories 210 kcal\nProtein 12g\nCarbohydrate 24g\nTotal Fat 7g\nSugars 5g\nSodium 320 mg"
+        let parsed = NutritionLabelOCRParser.parseLabelText(label)
+        XCTAssertEqual(parsed.calories, 210)
+        XCTAssertEqual(parsed.proteinGrams, 12)
+        XCTAssertEqual(parsed.carbGrams, 24)
+        XCTAssertEqual(parsed.fatGrams, 7)
+
+        let menu = "1. Phở Bò Tái Nạm\n2. Gỏi Cuốn Tôm Thịt\n3. Cơm Tấm Sườn Bì Chả"
+        let ranked = MenuOCRAnalyzer.analyzeMenuText(menu, remainingCalories: 500, profile: HealthGuardProfile(conditions: [.fatLoss]))
+        XCTAssertGreaterThanOrEqual(ranked.count, 3)
+        XCTAssertGreaterThanOrEqual(ranked.first?.evaluation.score ?? 0, ranked.last?.evaluation.score ?? 0)
+
+        let recipes = FridgeChefEngine.recommend(selectedIngredients: ["Trứng", "Cà chua", "Đậu hũ"], remainingCalories: 400)
+        XCTAssertFalse(recipes.isEmpty)
+        XCTAssertEqual(recipes.first?.recipe.id, "r_trung_sot_ca_chua")
+    }
 }
