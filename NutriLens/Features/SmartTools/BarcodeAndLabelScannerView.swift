@@ -183,6 +183,24 @@ public enum NutritionLabelOCRParser {
 }
 
 #if canImport(UIKit)
+private final class BarcodePreviewUIView: UIView {
+    override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+
+    var previewLayer: AVCaptureVideoPreviewLayer {
+        layer as! AVCaptureVideoPreviewLayer
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .black
+        previewLayer.videoGravity = .resizeAspectFill
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
 private struct LiveBarcodeCameraView: UIViewRepresentable {
     var onBarcodeDetected: (String) -> Void
 
@@ -190,56 +208,96 @@ private struct LiveBarcodeCameraView: UIViewRepresentable {
         Coordinator(onBarcodeDetected: onBarcodeDetected)
     }
 
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView(frame: .zero)
-        view.backgroundColor = .black
-
-        let session = AVCaptureSession()
-        context.coordinator.session = session
-
-        guard let device = AVCaptureDevice.default(for: .video),
-              let input = try? AVCaptureDeviceInput(device: device),
-              session.canAddInput(input) else {
-            return view
-        }
-        session.addInput(input)
-
-        let output = AVCaptureMetadataOutput()
-        if session.canAddOutput(output) {
-            session.addOutput(output)
-            output.setMetadataObjectsDelegate(context.coordinator, queue: .main)
-            output.metadataObjectTypes = [.ean13, .ean8, .upce, .code128]
-        }
-
-        let preview = AVCaptureVideoPreviewLayer(session: session)
-        preview.videoGravity = .resizeAspectFill
-        preview.frame = UIScreen.main.bounds
-        view.layer.addSublayer(preview)
-        context.coordinator.previewLayer = preview
-
-        DispatchQueue.global(qos: .userInitiated).async {
-            session.startRunning()
-        }
+    func makeUIView(context: Context) -> BarcodePreviewUIView {
+        let view = BarcodePreviewUIView(frame: .zero)
+        context.coordinator.startSession(attachedTo: view.previewLayer)
         return view
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {
-        context.coordinator.previewLayer?.frame = uiView.bounds
+    func updateUIView(_ uiView: BarcodePreviewUIView, context: Context) {
+        uiView.previewLayer.videoGravity = .resizeAspectFill
     }
 
-    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
-        coordinator.session?.stopRunning()
+    static func dismantleUIView(_ uiView: BarcodePreviewUIView, coordinator: Coordinator) {
+        coordinator.stopSession()
     }
 
     final class Coordinator: NSObject, AVCaptureMetadataOutputObjectsDelegate {
-        var session: AVCaptureSession?
-        var previewLayer: AVCaptureVideoPreviewLayer?
+        private let sessionQueue = DispatchQueue(label: "com.nutrilens.barcode.session")
+        private var session: AVCaptureSession?
         private var lastCode: String = ""
         private var lastTimestamp: Date = .distantPast
         private let onBarcodeDetected: (String) -> Void
 
         init(onBarcodeDetected: @escaping (String) -> Void) {
             self.onBarcodeDetected = onBarcodeDetected
+        }
+
+        func startSession(attachedTo previewLayer: AVCaptureVideoPreviewLayer) {
+            let status = AVCaptureDevice.authorizationStatus(for: .video)
+            switch status {
+            case .authorized:
+                configureAndStart(previewLayer: previewLayer)
+            case .notDetermined:
+                AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+                    guard granted else { return }
+                    self?.configureAndStart(previewLayer: previewLayer)
+                }
+            default:
+                break
+            }
+        }
+
+        private func configureAndStart(previewLayer: AVCaptureVideoPreviewLayer) {
+            sessionQueue.async { [weak self] in
+                guard let self else { return }
+                let session = AVCaptureSession()
+                session.beginConfiguration()
+                if session.canSetSessionPreset(.high) {
+                    session.sessionPreset = .high
+                }
+
+                guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+                        ?? AVCaptureDevice.default(for: .video),
+                      let input = try? AVCaptureDeviceInput(device: device),
+                      session.canAddInput(input) else {
+                    session.commitConfiguration()
+                    return
+                }
+                session.addInput(input)
+
+                if device.isFocusModeSupported(.continuousAutoFocus) {
+                    try? device.lockForConfiguration()
+                    device.focusMode = .continuousAutoFocus
+                    device.unlockForConfiguration()
+                }
+
+                let output = AVCaptureMetadataOutput()
+                if session.canAddOutput(output) {
+                    session.addOutput(output)
+                    output.setMetadataObjectsDelegate(self, queue: .main)
+                    let supported = output.availableMetadataObjectTypes
+                    let desired: [AVMetadataObject.ObjectType] = [.ean13, .ean8, .upce, .code128, .code39]
+                    output.metadataObjectTypes = desired.filter { supported.contains($0) }
+                }
+
+                session.commitConfiguration()
+                self.session = session
+
+                DispatchQueue.main.async {
+                    previewLayer.session = session
+                    previewLayer.videoGravity = .resizeAspectFill
+                }
+
+                session.startRunning()
+            }
+        }
+
+        func stopSession() {
+            sessionQueue.async { [weak self] in
+                self?.session?.stopRunning()
+                self?.session = nil
+            }
         }
 
         func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
