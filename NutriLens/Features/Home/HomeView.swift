@@ -2784,7 +2784,7 @@ private struct DraggableRadialSmartToolsMenu: View {
 
     var body: some View {
         GeometryReader { geo in
-            let defaultPos = CGPoint(x: geo.size.width - 38, y: geo.size.height - 114)
+            let defaultPos = CGPoint(x: geo.size.width - 66, y: geo.size.height - 114)
             let collapsedPos = position ?? defaultPos
             let expandedCenter = CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.54)
             let activeCenter = isExpanded ? expandedCenter : collapsedPos
@@ -2884,7 +2884,7 @@ private struct DraggableRadialSmartToolsMenu: View {
                     )
                 }
 
-                // Branded NutriLens Circular Medallion Hub Button
+                // Sleek Compact Pill Trigger ("✨ Công cụ") -> Morphs into Emerald Close Circle
                 ZStack {
                     if isExpanded {
                         Circle()
@@ -2898,38 +2898,48 @@ private struct DraggableRadialSmartToolsMenu: View {
                                     endPoint: .bottomTrailing
                                 )
                             )
-                            .frame(width: 56, height: 56)
-                            .overlay(Circle().stroke(Color.white, lineWidth: 2.5))
-                            .shadow(color: botanicalEmerald.opacity(0.35), radius: 12, x: 0, y: 5)
+                            .frame(width: 54, height: 54)
+                            .overlay(Circle().stroke(Color.white, lineWidth: 2))
+                            .shadow(color: botanicalEmerald.opacity(0.32), radius: 12, x: 0, y: 5)
 
                         Image(systemName: "xmark")
-                            .font(.system(size: 20, weight: .bold))
+                            .font(.system(size: 19, weight: .bold))
                             .foregroundColor(.white)
                     } else {
-                        Image("nutrilens_hub_badge")
-                            .resizable()
-                            .scaledToFill()
-                            .scaleEffect(1.14)
-                            .frame(width: 56, height: 56)
-                            .clipShape(Circle())
-                            .overlay(
-                                Circle()
-                                    .stroke(Color.white, lineWidth: 2.5)
+                        HStack(spacing: 6) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 13.5, weight: .bold))
+                            Text("Công cụ")
+                                .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                        }
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 10)
+                        .background(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.22, green: 0.72, blue: 0.44),
+                                    Color(red: 0.10, green: 0.58, blue: 0.34)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
                             )
-                            .overlay(
-                                Circle()
-                                    .stroke(botanicalEmerald.opacity(0.22), lineWidth: 1)
-                            )
-                            .shadow(
-                                color: botanicalEmerald.opacity(isDragging ? 0.36 : 0.24),
-                                radius: isDragging ? 14 : 10,
-                                x: 0,
-                                y: isDragging ? 6 : 4
-                            )
+                        )
+                        .clipShape(Capsule())
+                        .overlay(
+                            Capsule()
+                                .stroke(Color.white.opacity(0.92), lineWidth: 1.5)
+                        )
+                        .shadow(
+                            color: botanicalEmerald.opacity(isDragging ? 0.38 : 0.28),
+                            radius: isDragging ? 14 : 9,
+                            x: 0,
+                            y: isDragging ? 6 : 4
+                        )
                     }
                 }
-                .contentShape(Circle())
-                .scaleEffect(isDragging ? 1.07 : 1.0)
+                .contentShape(Capsule())
+                .scaleEffect(isDragging ? 1.05 : 1.0)
                 .onTapGesture {
                     toggleExpanded(!isExpanded)
                 }
@@ -2938,14 +2948,14 @@ private struct DraggableRadialSmartToolsMenu: View {
                         .onChanged { value in
                             guard !isExpanded else { return }
                             isDragging = true
-                            let clampedX = min(max(34, value.location.x), geo.size.width - 34)
+                            let clampedX = min(max(62, value.location.x), geo.size.width - 62)
                             let clampedY = min(max(92, value.location.y), geo.size.height - 104)
                             position = CGPoint(x: clampedX, y: clampedY)
                         }
                         .onEnded { value in
                             guard !isExpanded else { return }
                             isDragging = false
-                            let snapX: CGFloat = value.location.x < geo.size.width / 2 ? 38 : geo.size.width - 38
+                            let snapX: CGFloat = value.location.x < geo.size.width / 2 ? 66 : geo.size.width - 66
                             let clampedY = min(max(92, value.location.y), geo.size.height - 104)
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.74)) {
                                 position = CGPoint(x: snapX, y: clampedY)
