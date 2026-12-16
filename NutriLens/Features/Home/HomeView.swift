@@ -2788,7 +2788,7 @@ private struct DraggableRadialSmartToolsMenu: View {
             let collapsedPos = position ?? defaultPos
             let expandedCenter = CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.54)
             let activeCenter = isExpanded ? expandedCenter : collapsedPos
-            let orbitRadius: CGFloat = 122
+            let orbitRadius: CGFloat = min(116, (geo.size.width - 130) / 2)
 
             ZStack {
                 // Airy Frosted Glass Backdrop when Radial Menu is open
@@ -2803,16 +2803,23 @@ private struct DraggableRadialSmartToolsMenu: View {
                         }
                 }
 
-                // Minimal Hairline Orbit Circle
+                // Luminous Glass Hairline Orbit Circle
                 Circle()
-                    .stroke(botanicalEmerald.opacity(0.18), lineWidth: 1)
+                    .stroke(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.75), Color(red: 0.243, green: 0.537, blue: 0.341).opacity(0.28)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.2
+                    )
                     .frame(width: orbitRadius * 2, height: orbitRadius * 2)
                     .scaleEffect(isExpanded ? 1.0 : 0.15)
                     .opacity(isExpanded ? 1.0 : 0.0)
                     .position(activeCenter)
                     .allowsHitTesting(false)
 
-                // 7 Cohesive Fresh Botanical White Circular Satellite Buttons
+                // 7 Cohesive Sage-Mint Liquid Glass Circular Satellite Buttons
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     let baseAngle = (-90.0 + Double(index) * (360.0 / Double(items.count))) * .pi / 180.0
                     let targetX = activeCenter.x + (isExpanded ? CGFloat(cos(baseAngle)) * orbitRadius : 0)
@@ -2835,17 +2842,53 @@ private struct DraggableRadialSmartToolsMenu: View {
                         VStack(spacing: 5) {
                             ZStack(alignment: .topTrailing) {
                                 Circle()
-                                    .fill(Color.white)
-                                    .frame(width: 52, height: 52)
+                                    .fill(.ultraThinMaterial)
                                     .overlay(
                                         Circle()
-                                            .stroke(Color(red: 0.86, green: 0.93, blue: 0.89), lineWidth: 1)
+                                            .fill(
+                                                LinearGradient(
+                                                    colors: [
+                                                        Color(red: 0.827, green: 0.894, blue: 0.824).opacity(0.84), // #D3E4D2
+                                                        Color(red: 0.800, green: 0.886, blue: 0.788).opacity(0.80), // #CCE2C9
+                                                        Color(red: 0.733, green: 0.843, blue: 0.694).opacity(0.78)  // #BBD7B1
+                                                    ],
+                                                    startPoint: .topLeading,
+                                                    endPoint: .bottomTrailing
+                                                )
+                                            )
                                     )
-                                    .shadow(color: Color.black.opacity(0.08), radius: 10, x: 0, y: 4)
+                                    .overlay(
+                                        Circle()
+                                            .fill(
+                                                RadialGradient(
+                                                    colors: [Color.white.opacity(0.45), Color.clear],
+                                                    center: UnitPoint(x: 0.26, y: 0.20),
+                                                    startRadius: 1,
+                                                    endRadius: 22
+                                                )
+                                            )
+                                    )
+                                    .overlay(
+                                        Circle()
+                                            .stroke(
+                                                LinearGradient(
+                                                    colors: [
+                                                        Color(red: 0.969, green: 0.973, blue: 0.969),
+                                                        Color.white.opacity(0.55),
+                                                        Color.white.opacity(0.78)
+                                                    ],
+                                                    startPoint: .topLeading,
+                                                    endPoint: .bottomTrailing
+                                                ),
+                                                lineWidth: 1.5
+                                            )
+                                    )
+                                    .frame(width: 52, height: 52)
+                                    .shadow(color: Color(red: 0.16, green: 0.44, blue: 0.26).opacity(0.16), radius: 10, x: 0, y: 4)
                                     .overlay(
                                         Image(systemName: item.icon)
                                             .font(.system(size: 19, weight: .semibold))
-                                            .foregroundColor(botanicalEmerald)
+                                            .foregroundColor(Color(red: 0.243, green: 0.537, blue: 0.341)) // #3E8957
                                     )
 
                                 if let badge = item.badge {
@@ -2863,12 +2906,17 @@ private struct DraggableRadialSmartToolsMenu: View {
 
                             Text(item.label)
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(botanicalDeep)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Color.white.opacity(0.94))
+                                .foregroundColor(Color(red: 0.16, green: 0.42, blue: 0.26))
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 3.5)
+                                .background(.ultraThinMaterial)
+                                .background(Color(red: 0.84, green: 0.91, blue: 0.83).opacity(0.72))
                                 .clipShape(Capsule())
-                                .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
+                                .overlay(
+                                    Capsule()
+                                        .stroke(Color.white.opacity(0.85), lineWidth: 1)
+                                )
+                                .shadow(color: Color(red: 0.14, green: 0.38, blue: 0.22).opacity(0.10), radius: 4, x: 0, y: 2)
                         }
                     }
                     .buttonStyle(.plain)
