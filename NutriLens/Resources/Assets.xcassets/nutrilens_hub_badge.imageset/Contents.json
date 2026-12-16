@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "nutrilens_hub_badge.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

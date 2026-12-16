@@ -2884,34 +2884,52 @@ private struct DraggableRadialSmartToolsMenu: View {
                     )
                 }
 
-                // Minimal Apple-Clean Center Floating Button
+                // Branded NutriLens Circular Medallion Hub Button
                 ZStack {
-                    Circle()
-                        .fill(isExpanded ? botanicalEmerald : Color.white)
-                        .frame(width: 52, height: 52)
-                        .overlay(
-                            Circle()
-                                .stroke(
-                                    isExpanded ? Color.clear : Color(red: 0.82, green: 0.91, blue: 0.86),
-                                    lineWidth: 1.2
+                    if isExpanded {
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color(red: 0.22, green: 0.72, blue: 0.44),
+                                        Color(red: 0.10, green: 0.56, blue: 0.34)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
                                 )
-                        )
-                        .shadow(
-                            color: isExpanded
-                                ? botanicalEmerald.opacity(0.30)
-                                : Color.black.opacity(isDragging ? 0.16 : 0.10),
-                            radius: isDragging ? 14 : 10,
-                            x: 0,
-                            y: isDragging ? 6 : 4
-                        )
+                            )
+                            .frame(width: 56, height: 56)
+                            .overlay(Circle().stroke(Color.white, lineWidth: 2.5))
+                            .shadow(color: botanicalEmerald.opacity(0.35), radius: 12, x: 0, y: 5)
 
-                    Image(systemName: "plus")
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundColor(isExpanded ? .white : botanicalEmerald)
-                        .rotationEffect(.degrees(isExpanded ? 45 : 0))
+                        Image(systemName: "xmark")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundColor(.white)
+                    } else {
+                        Image("nutrilens_hub_badge")
+                            .resizable()
+                            .scaledToFill()
+                            .scaleEffect(1.14)
+                            .frame(width: 56, height: 56)
+                            .clipShape(Circle())
+                            .overlay(
+                                Circle()
+                                    .stroke(Color.white, lineWidth: 2.5)
+                            )
+                            .overlay(
+                                Circle()
+                                    .stroke(botanicalEmerald.opacity(0.22), lineWidth: 1)
+                            )
+                            .shadow(
+                                color: botanicalEmerald.opacity(isDragging ? 0.36 : 0.24),
+                                radius: isDragging ? 14 : 10,
+                                x: 0,
+                                y: isDragging ? 6 : 4
+                            )
+                    }
                 }
                 .contentShape(Circle())
-                .scaleEffect(isDragging ? 1.06 : 1.0)
+                .scaleEffect(isDragging ? 1.07 : 1.0)
                 .onTapGesture {
                     toggleExpanded(!isExpanded)
                 }
