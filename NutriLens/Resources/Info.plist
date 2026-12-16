@@ -55,6 +55,8 @@
 	<string>NutriLens đồng bộ Calo, Đạm/Carb/Béo, lượng nước uống và cân nặng của bạn sang ứng dụng Apple Health.</string>
 	<key>NUTRILENS_API_BASE_URL</key>
 	<string>http://127.0.0.1:8000</string>
+	<key>OPENROUTER_API_KEY</key>
+	<string>$(OPENROUTER_API_KEY)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -117,6 +117,21 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         self.session = session
     }
 
+    /// Private developer-side OpenRouter key injected via gitignored `Secrets.local.xcconfig` -> Info.plist.
+    /// Allows standalone iPhone builds to call OpenRouter AI directly anywhere over 4G/Wi-Fi without a Mac backend.
+    private var privateOpenRouterAPIKey: String {
+        if let envKey = ProcessInfo.processInfo.environment["OPENROUTER_API_KEY"],
+           !envKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return envKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if let plistKey = Bundle.main.object(forInfoDictionaryKey: "OPENROUTER_API_KEY") as? String,
+           !plistKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           !plistKey.hasPrefix("$(") {
+            return plistKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return ""
+    }
+
     /// Private developer-side Gemini key (read only from Xcode Scheme env or Info.plist, never exposed in UI).
     /// Recommended production path: keep GEMINI_API_KEY exclusively in `backend/.env` on the FastAPI server.
     private var privateGeminiAPIKey: String {
@@ -282,7 +297,13 @@ public final class NutriLensAPIClient: @unchecked Sendable {
         history: [(isUser: Bool, text: String)] = [],
         bearerToken: String? = nil
     ) async -> CoachChatReply {
-        // Tier 1: Dedicated FastAPI Backend (recommended: OPENROUTER_API_KEY / GEMINI_API_KEY lives privately in backend/.env)
+        // Tier 1: Direct OpenRouter API (works standalone on physical iPhone anywhere over 4G/Wi-Fi, no Mac backend needed)
+        if !privateOpenRouterAPIKey.isEmpty,
+           let openRouterReply = await askOpenRouterDirect(message: message, context: context, history: history) {
+            return openRouterReply
+        }
+
+        // Tier 2: Dedicated FastAPI Backend (when running locally or deployed on cloud)
         do {
             let payload = CoachRequestBody(message: message, context: context)
             var req = try makeRequest(path: "/api/v1/coach/chat", body: JSONEncoder().encode(payload), bearerToken: bearerToken)
@@ -292,17 +313,104 @@ public final class NutriLensAPIClient: @unchecked Sendable {
                 return try JSONDecoder().decode(CoachChatReply.self, from: data)
             }
         } catch {
-            // Fall through to private env key or on-device coach
+            // Fall through to private Gemini key or on-device coach
         }
 
-        // Tier 2: Direct Gemini API via private developer env/Info.plist (if configured locally)
+        // Tier 3: Direct Gemini API via private developer env/Info.plist (if configured locally)
         if !privateGeminiAPIKey.isEmpty,
            let liveReply = await askGeminiDirect(message: message, context: context, history: history) {
             return liveReply
         }
 
-        // Tier 3: Intent-Aware On-Device Vietnamese Nutrition Coach
+        // Tier 4: Intent-Aware On-Device Vietnamese Nutrition Coach
         return Self.offlineCoachReply(message: message, context: context)
+    }
+
+    private func askOpenRouterDirect(
+        message: String,
+        context: CoachNutritionContext,
+        history: [(isUser: Bool, text: String)]
+    ) async -> CoachChatReply? {
+        let apiKey = privateOpenRouterAPIKey
+        guard !apiKey.isEmpty,
+              let url = URL(string: "https://openrouter.ai/api/v1/chat/completions") else {
+            return nil
+        }
+
+        let remCal = max(0, Int((context.targetCalories - context.consumedCalories).rounded()))
+        let remPro = max(0, Int((context.targetProteinGrams - context.consumedProteinGrams).rounded()))
+        let recentText = context.recentDishes.isEmpty ? "Chưa có" : context.recentDishes.joined(separator: ", ")
+
+        let systemPrompt = """
+        Bạn là NutriCoach AI — trợ lý dinh dưỡng tiếng Việt thông minh, thân thiện và thực tế trong ứng dụng NutriLens.
+        Hồ sơ dinh dưỡng hôm nay của người dùng:
+        - Năng lượng: \(Int(context.consumedCalories))/\(Int(context.targetCalories)) kcal (còn \(remCal) kcal)
+        - Đạm (Protein): \(Int(context.consumedProteinGrams))/\(Int(context.targetProteinGrams))g (còn \(remPro)g)
+        - Tinh bột (Carb): \(Int(context.consumedCarbGrams))/\(Int(context.targetCarbGrams))g
+        - Chất béo (Fat): \(Int(context.consumedFatGrams))/\(Int(context.targetFatGrams))g
+        - Nước uống: \(context.waterMl)/\(context.waterGoalMl) ml
+        - Các món đã ăn hôm nay: \(recentText)
+        Hãy trả lời TRỰC TIẾP đúng câu hỏi của người dùng bằng tiếng Việt tự nhiên, ngắn gọn (3-5 câu), có số liệu cụ thể và gợi ý món Việt phù hợp nếu cần. Không dùng markdown như ** hay ###.
+        """
+
+        var chatMessages: [[String: String]] = [
+            ["role": "system", "content": systemPrompt]
+        ]
+        for turn in history.suffix(6) {
+            chatMessages.append([
+                "role": turn.isUser ? "user" : "assistant",
+                "content": turn.text
+            ])
+        }
+        chatMessages.append(["role": "user", "content": message])
+
+        let candidateModels = ["openrouter/free", "nvidia/nemotron-3.5-lightning:free"]
+        for modelId in candidateModels {
+            let bodyDict: [String: Any] = [
+                "model": modelId,
+                "reasoning": ["enabled": false],
+                "messages": chatMessages,
+                "temperature": 0.65,
+                "max_tokens": 550
+            ]
+            guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyDict) else { continue }
+
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 18
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+            request.setValue("https://nutrilens.app", forHTTPHeaderField: "HTTP-Referer")
+            request.setValue("NutriLens iOS", forHTTPHeaderField: "X-Title")
+            request.httpBody = bodyData
+
+            do {
+                let (data, response) = try await session.data(for: request)
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                      let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let choices = json["choices"] as? [[String: Any]],
+                      let msg = choices.first?["message"] as? [String: Any],
+                      let rawText = msg["content"] as? String else {
+                    continue
+                }
+                let cleaned = rawText
+                    .replacingOccurrences(of: "**", with: "")
+                    .replacingOccurrences(of: "###", with: "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !cleaned.isEmpty else { continue }
+                let suggestions = Self.smartDishSuggestions(for: message.lowercased(), remCal: remCal, remPro: remPro)
+                return CoachChatReply(
+                    reply: cleaned,
+                    suggestedDishes: suggestions,
+                    remainingCalories: remCal,
+                    remainingProteinGrams: remPro,
+                    source: "openrouter_ai"
+                )
+            } catch {
+                continue
+            }
+        }
+        return nil
     }
 
     private func askGeminiDirect(
