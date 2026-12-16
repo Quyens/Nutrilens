@@ -31,6 +31,7 @@ public struct HomeView: View {
     @State private var activeSmartTool: SmartToolDestination? = nil
     @ObservedObject private var notificationStore = AppNotificationStore.shared
     @ObservedObject private var healthGuardStore = HealthGuardStore.shared
+    @ObservedObject private var fastingStore = IntermittentFastingStore.shared
 
     public init(
         viewModel: HomeViewModel,
@@ -108,6 +109,15 @@ public struct HomeView: View {
                             // 2. REFINED AI FOOD SCAN BANNER
                             AIFoodScanBanner(onScan: onScanTapped)
                                 .padding(.top, -4)
+
+                            // 2.5. QUICK ACCESS STRIP: 7-DAY BUDGET MEAL PLAN & INTERMITTENT FASTING
+                            V3LifestyleQuickStrip(
+                                isFasting: fastingStore.isFasting,
+                                fastingProtocolLabel: fastingStore.selectedProtocol.rawValue,
+                                fastingElapsedText: fastingStore.formattedElapsed(),
+                                onOpenBudgetPlan: { activeSmartTool = .budgetPlanner },
+                                onOpenFasting: { activeSmartTool = .fasting }
+                            )
 
                             // 3. TODAY'S MEALS ("Bữa ăn hôm nay" — Food-First Experience)
                             TodaysMealsSection(
@@ -364,6 +374,29 @@ public struct HomeView: View {
 
                 case .healthGuard:
                     HealthGuardProfileView()
+
+                case .budgetPlanner:
+                    BudgetMealPlanAndGroceryView { budgetMeal in
+                        let dish = FoodItem(
+                            name: budgetMeal.name,
+                            vietnameseName: budgetMeal.name,
+                            confidence: 1.0,
+                            servingSizeGrams: 350,
+                            calories: Double(budgetMeal.calories),
+                            proteinGrams: Double(budgetMeal.proteinGrams),
+                            carbGrams: Double(budgetMeal.carbGrams),
+                            fatGrams: Double(budgetMeal.fatGrams),
+                            fiberGrams: 3.5
+                        )
+                        onQuickLogDish?(dish)
+                        Task {
+                            try? await Task.sleep(nanoseconds: 250_000_000)
+                            await viewModel.loadDashboard()
+                        }
+                    }
+
+                case .fasting:
+                    IntermittentFastingView()
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -2737,8 +2770,98 @@ private enum SmartToolDestination: String, Identifiable {
     case fridgeChef
     case foodCompare
     case healthGuard
+    case budgetPlanner
+    case fasting
 
     var id: String { rawValue }
+}
+
+private struct V3LifestyleQuickStrip: View {
+    let isFasting: Bool
+    let fastingProtocolLabel: String
+    let fastingElapsedText: String
+    let onOpenBudgetPlan: () -> Void
+    let onOpenFasting: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button {
+                #if canImport(UIKit)
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                #endif
+                onOpenBudgetPlan()
+            } label: {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color(red: 0.90, green: 0.97, blue: 0.92))
+                            .frame(width: 38, height: 38)
+                        Image(systemName: "cart.fill.badge.plus")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(Color(red: 0.14, green: 0.56, blue: 0.34))
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Thực đơn VNĐ")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(AppColors.textPrimary)
+                            .lineLimit(1)
+                        Text("7 ngày · Đi chợ")
+                            .font(.system(size: 11))
+                            .foregroundColor(AppColors.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .background(Color.white.opacity(0.95))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: 1))
+                .shadow(color: Color.black.opacity(0.04), radius: 6, x: 0, y: 2)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                #if canImport(UIKit)
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                #endif
+                onOpenFasting()
+            } label: {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(isFasting ? Color(red: 0.14, green: 0.62, blue: 0.36) : Color(red: 0.90, green: 0.97, blue: 0.92))
+                            .frame(width: 38, height: 38)
+                        Image(systemName: "timer")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(isFasting ? .white : Color(red: 0.14, green: 0.56, blue: 0.34))
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Nhịn ăn \(fastingProtocolLabel)")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(AppColors.textPrimary)
+                            .lineLimit(1)
+                        Text(isFasting ? fastingElapsedText : "Đốt mỡ sinh học")
+                            .font(.system(size: 11, weight: isFasting ? .bold : .regular))
+                            .foregroundColor(isFasting ? Color(red: 0.12, green: 0.58, blue: 0.34) : AppColors.textSecondary)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .background(Color.white.opacity(0.95))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(isFasting ? Color(red: 0.18, green: 0.65, blue: 0.40) : Color(red: 0.87, green: 0.93, blue: 0.89), lineWidth: isFasting ? 1.4 : 1)
+                )
+                .shadow(color: Color.black.opacity(0.04), radius: 6, x: 0, y: 2)
+            }
+            .buttonStyle(.plain)
+        }
+    }
 }
 
 private struct DraggableRadialSmartToolsMenu: View {

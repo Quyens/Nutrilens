@@ -118,4 +118,16 @@ final class V2FeaturesTests: XCTestCase {
         XCTAssertFalse(recipes.isEmpty)
         XCTAssertEqual(recipes.first?.recipe.id, "r_trung_sot_ca_chua")
     }
+
+    func testV31BudgetMealPlanAndIntermittentFastingStages() {
+        let plan = BudgetMealPlannerEngine.generateWeek(dailyBudgetVND: 100_000, goal: .fatLoss)
+        XCTAssertEqual(plan.days.count, 7)
+        XCTAssertFalse(plan.groceries.isEmpty)
+        XCTAssertTrue(plan.days.allSatisfy { $0.meals.count == 3 })
+
+        XCTAssertEqual(FastingBiologicalStage.stage(forElapsedHours: 2.0), .digestion)
+        XCTAssertEqual(FastingBiologicalStage.stage(forElapsedHours: 8.0), .bloodSugarDrop)
+        XCTAssertEqual(FastingBiologicalStage.stage(forElapsedHours: 14.0), .fatBurning)
+        XCTAssertEqual(FastingBiologicalStage.stage(forElapsedHours: 17.5), .autophagy)
+    }
 }
